@@ -8,11 +8,6 @@
     <!-- Google API Script -->
     <script src="https://apis.google.com/js/api.js"></script>
     <script src="https://accounts.google.com/gsi/client" async defer></script>
-
-    <!-- Firebase (login com Google + banco de dados compartilhado entre aparelhos) -->
-    <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
-    <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
-    <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
     <style>
         * { margin: 0; padding: 0; box-sizing: border-box; }
         html, body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: linear-gradient(135deg, #667eea, #764ba2); padding: 10px; }
@@ -64,47 +59,15 @@
         .checkbox-item label { margin: 0; font-size: 13px; font-weight: 700; cursor: pointer; }
         .campos-desabilitados { opacity: 0.5; pointer-events: none; }
     </style>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 </head>
 <body>
-
-<!-- TELA DE LOGIN - visível até o usuário entrar com uma conta Google autorizada -->
-<div id="tela-login" style="position:fixed; top:0; left:0; width:100%; height:100%; background:linear-gradient(135deg, #667eea, #764ba2); z-index:20000; display:flex; align-items:center; justify-content:center; padding:16px;">
-    <div style="background:white; padding:40px 30px; border-radius:12px; max-width:380px; width:100%; text-align:center; box-shadow:0 4px 30px rgba(0,0,0,0.3);">
-        <h1 style="font-size:22px; color:#333; margin-bottom:6px;">🎭 Inventário de Equipamentos Culturais</h1>
-        <p style="color:#666; font-size:13px; margin-bottom:24px;">Faça login para acessar o formulário</p>
-        <button id="btn-login-google" onclick="fazerLoginGoogle()" style="width:100%; padding:12px; background:#fff; color:#333; border:1px solid #ddd; border-radius:8px; font-weight:600; cursor:pointer; font-size:14px;">
-            🔑 Entrar com Google
-        </button>
-        <div style="display:flex; align-items:center; gap:10px; margin:16px 0; color:#999; font-size:12px;">
-            <div style="flex:1; height:1px; background:#eee;"></div>ou<div style="flex:1; height:1px; background:#eee;"></div>
-        </div>
-        <button id="btn-login-visitante" onclick="fazerLoginVisitante()" style="width:100%; padding:12px; background:#f5f5f5; color:#555; border:1px dashed #bbb; border-radius:8px; font-weight:600; cursor:pointer; font-size:14px;">
-            🧪 Testar sem login (dados de teste)
-        </button>
-        <p style="color:#999; font-size:11px; margin-top:8px;">No modo teste você pode usar todas as funções livremente — os dados ficam separados e não afetam os municípios reais.</p>
-        <p id="login-carregando" style="color:#666; font-size:13px; margin-top:16px; display:none;">⏳ Verificando acesso...</p>
-        <p id="login-msg" style="color:#dc3545; font-size:13px; margin-top:16px; font-weight:600;"></p>
-    </div>
-</div>
-
-<div class="container" id="app-container" style="display:none;">
+<div class="container">
     <header>
         <h1>🎭 Inventário de Equipamentos Culturais</h1>
         <p class="subtitle">Mapeamento de Espaços Culturais</p>
-        <!-- Banner do Modo Teste -->
-        <div id="banner-modo-teste" style="display:none; background:#fff3cd; border:2px solid #ffc107; color:#856404; padding:8px 12px; border-radius:6px; margin-top:10px; text-align:center; font-weight:700; font-size:13px;">
-            🧪 MODO TESTE — os dados criados aqui são separados e não afetam os municípios reais
-        </div>
         <!-- Indicador de Município Atual -->
         <div id="municipio-indicador" style="background: #f0f8ff; padding: 8px 12px; border-radius: 6px; margin-top: 10px; text-align: center; font-weight: 600; color: #667eea; font-size: 14px; display: none;">
             📍 Município: <span id="municipio-nome-indicador"></span>
-        </div>
-        <!-- Indicador de Usuário Logado -->
-        <div id="usuario-logado-indicador" style="display:none; align-items:center; justify-content:space-between; background:#f0f8ff; padding:6px 12px; border-radius:6px; margin-top:8px; font-size:12px; color:#555;">
-            <span>👤 <span id="usuario-logado-email"></span></span>
-            <button onclick="fazerLogout()" style="background:none; border:none; color:#667eea; font-weight:700; cursor:pointer; font-size:12px; padding:4px 8px;">Sair</button>
         </div>
     </header>
 
@@ -168,10 +131,9 @@
                 <div class="form-group"><label>Cargo</label><input type="text" id="municipio-cargo" placeholder="Cargo/Função"></div>
                 <div class="form-group"><label>Endereço</label><textarea id="municipio-endereco" placeholder="Endereço completo da prefeitura/secretaria"></textarea></div>
                 <div class="form-group"><label>Telefone</label><input type="text" id="municipio-telefone" placeholder="(00) 0000-0000"></div>
-                <div class="form-group"><label>E-mail</label><input type="text" id="municipio-email" placeholder="email@example.com" onblur="validarEmailCampo(this)"></div>
+                <div class="form-group"><label>E-mail</label><input type="text" id="municipio-email" placeholder="email@example.com"></div>
                 <div class="form-group"><label>WhatsApp</label><input type="text" id="municipio-whatsapp" placeholder="(00) 00000-0000"></div>
-                <div class="form-group"><label>Site</label><input type="text" id="municipio-site" placeholder="https://..."></div>
-                <div class="form-group"><label>Data da Atualização</label><input type="text" id="municipio-data" placeholder="dd/mm/aaaa" maxlength="10" inputmode="numeric" oninput="formatarDataAutomatica(this)"></div>
+                <div class="form-group"><label>Data da Atualização</label><input type="date" id="municipio-data"></div>
                 <div class="form-group"><label>Observações</label><textarea id="municipio-obs" placeholder="Observações gerais sobre o município"></textarea></div>
                 
                 <div style="display: flex; gap: 10px;">
@@ -240,9 +202,8 @@
             <div class="form-group"><label>Nome do Teatro</label><input type="text" id="teatro-nome" placeholder="Nome"></div>
             <div class="form-group"><label>Endereço Completo</label><textarea id="teatro-endereco" placeholder="Endereço"></textarea></div>
             <div class="form-group"><label>Telefone</label><input type="text" id="teatro-telefone" placeholder="(00) 0000-0000"></div>
-            <div class="form-group"><label>Email</label><input type="text" id="teatro-email" placeholder="email@example.com" onblur="validarEmailCampo(this)"></div>
+            <div class="form-group"><label>Email</label><input type="text" id="teatro-email" placeholder="email@example.com"></div>
             <div class="form-group"><label>Responsável</label><input type="text" id="teatro-responsavel"></div>
-            <div class="form-group"><label>Telefone do Responsável</label><input type="text" id="teatro-telefone-responsavel" placeholder="(00) 0000-0000"></div>
             <div class="form-group"><label>Capacidade (pessoas)</label><input type="number" id="teatro-capacidade"></div>
             <div class="form-group"><label>Altura Palco (cm)</label><input type="number" id="teatro-altura"></div>
             <div class="form-group"><label>Profundidade (m)</label><input type="number" id="teatro-profundidade"></div>
@@ -252,31 +213,16 @@
 
             <!-- FOTOS -->
             <div class="section-title">📸 FOTOS E DOCUMENTOS</div>
-            
-            <!-- Adicionar Fotos -->
             <div class="form-group">
-                <label style="font-weight: bold; color: #333;">📷 Adicionar Fotos</label>
-                <div id="teatro-fotos-lista" style="background: #f9f9f9; padding: 10px; border-radius: 5px; margin-bottom: 10px; border-left: 4px solid #667eea; min-height: 40px;">
-                    <small style="color: #999;">Nenhuma foto adicionada</small>
-                </div>
-                <div style="display: grid; grid-template-columns: 1fr 1fr auto; gap: 10px; align-items: end;">
-                    <input type="text" id="teatro-foto-desc" placeholder="Descrição (ex: Fachada)">
-                    <input type="file" id="teatro-foto-file" accept="image/*">
-                    <button type="button" onclick="adicionarFoto('teatro')" style="padding: 10px; background: #667eea; color: white; border: none; border-radius: 5px; cursor: pointer; font-weight: 600;">Adicionar</button>
-                </div>
+                <label>Foto Principal (Fachada)</label>
+                <input type="file" id="teatro-foto-principal" accept="image/*">
+                <small>Foto será enviada para Google Drive automaticamente</small>
+                <div id="teatro-foto-status" style="margin-top: 5px; font-size: 12px; color: #666;"></div>
             </div>
-
-            <!-- Adicionar Documentos -->
             <div class="form-group">
-                <label style="font-weight: bold; color: #333;">📄 Adicionar Documentos</label>
-                <div id="teatro-docs-lista" style="background: #f9f9f9; padding: 10px; border-radius: 5px; margin-bottom: 10px; border-left: 4px solid #764ba2; min-height: 40px;">
-                    <small style="color: #999;">Nenhum documento adicionado</small>
-                </div>
-                <div style="display: grid; grid-template-columns: 1fr 1fr auto; gap: 10px; align-items: end;">
-                    <input type="text" id="teatro-doc-desc" placeholder="Descrição (ex: Projeto)">
-                    <input type="file" id="teatro-doc-file" accept=".pdf">
-                    <button type="button" onclick="adicionarDocumento('teatro')" style="padding: 10px; background: #764ba2; color: white; border: none; border-radius: 5px; cursor: pointer; font-weight: 600;">Adicionar</button>
-                </div>
+                <label>Links de Documentos (Google Drive)</label>
+                <textarea id="teatro-links" placeholder="Cole aqui links do Google Drive, um por linha&#10;Exemplo: https://drive.google.com/..."></textarea>
+                <small>Documentos, plantas, relatórios, etc</small>
             </div>
 
             <!-- INFRAESTRUTURA - NOVO -->
@@ -911,7 +857,7 @@
                 <div id="teatro-seg-avcb-campos" class="campos-desabilitados">
                     <div class="rider-row">
                         <div><div class="rider-label">Válido?</div><select class="rider-input" id="teatro-seg-avcb-valido" disabled><option>Sim</option><option>Não</option></select></div>
-                        <div><div class="rider-label">Data Vencimento</div><input type="text" class="rider-input" id="teatro-seg-avcb-vencimento" placeholder="dd/mm/aaaa" maxlength="10" inputmode="numeric" oninput="formatarDataAutomatica(this)" disabled></div>
+                        <div><div class="rider-label">Data Vencimento</div><input type="text" class="rider-input" id="teatro-seg-avcb-vencimento" disabled></div>
                         <div><div class="rider-label">Processo Nº</div><input type="text" class="rider-input" id="teatro-seg-avcb-numero" disabled></div>
                     </div>
                     <div class="form-group"><div class="rider-label">Observações</div><textarea class="rider-input" id="teatro-seg-avcb-obs" disabled></textarea></div>
@@ -967,7 +913,6 @@
             </div>
 
             <button class="btn btn-success" data-onclick="saveFormTeatro()">✓ SALVAR TEATRO</button>
-            <button class="btn btn-primary" data-onclick="baixarRelatorioAtual('teatro')">⬇️ BAIXAR RELATÓRIO</button>
         </div>
     </div>
 
@@ -981,37 +926,10 @@
             <div class="form-group"><label>Nome do Auditório</label><input type="text" id="auditorio-nome" placeholder="Nome"></div>
             <div class="form-group"><label>Endereço Completo</label><textarea id="auditorio-endereco" placeholder="Endereço"></textarea></div>
             <div class="form-group"><label>Telefone</label><input type="text" id="auditorio-telefone" placeholder="(00) 0000-0000"></div>
-            <div class="form-group"><label>Email</label><input type="text" id="auditorio-email" placeholder="email@example.com" onblur="validarEmailCampo(this)"></div>
+            <div class="form-group"><label>Email</label><input type="text" id="auditorio-email" placeholder="email@example.com"></div>
             <div class="form-group"><label>Responsável</label><input type="text" id="auditorio-responsavel"></div>
-            <div class="form-group"><label>Telefone do Responsável</label><input type="text" id="auditorio-telefone-responsavel" placeholder="(00) 0000-0000"></div>
             <div class="form-group"><label>Capacidade (pessoas)</label><input type="number" id="auditorio-capacidade"></div>
             <div class="form-group"><label>Observações da Identificação</label><textarea id="auditorio-id-obs" placeholder="Informações adicionais"></textarea></div>
-
-            <!-- Adicionar Fotos - AUDITÓRIO -->
-            <div class="form-group">
-                <label style="font-weight: bold; color: #333;">📷 Adicionar Fotos</label>
-                <div id="auditorio-fotos-lista" style="background: #f9f9f9; padding: 10px; border-radius: 5px; margin-bottom: 10px; border-left: 4px solid #667eea; min-height: 40px;">
-                    <small style="color: #999;">Nenhuma foto adicionada</small>
-                </div>
-                <div style="display: grid; grid-template-columns: 1fr 1fr auto; gap: 10px; align-items: end;">
-                    <input type="text" id="auditorio-foto-desc" placeholder="Descrição (ex: Fachada)">
-                    <input type="file" id="auditorio-foto-file" accept="image/*">
-                    <button type="button" onclick="adicionarFoto('auditorio')" style="padding: 10px; background: #667eea; color: white; border: none; border-radius: 5px; cursor: pointer; font-weight: 600;">Adicionar</button>
-                </div>
-            </div>
-
-            <!-- Adicionar Documentos - AUDITÓRIO -->
-            <div class="form-group">
-                <label style="font-weight: bold; color: #333;">📄 Adicionar Documentos</label>
-                <div id="auditorio-docs-lista" style="background: #f9f9f9; padding: 10px; border-radius: 5px; margin-bottom: 10px; border-left: 4px solid #764ba2; min-height: 40px;">
-                    <small style="color: #999;">Nenhum documento adicionado</small>
-                </div>
-                <div style="display: grid; grid-template-columns: 1fr 1fr auto; gap: 10px; align-items: end;">
-                    <input type="text" id="auditorio-doc-desc" placeholder="Descrição (ex: Projeto)">
-                    <input type="file" id="auditorio-doc-file" accept=".pdf">
-                    <button type="button" onclick="adicionarDocumento('auditorio')" style="padding: 10px; background: #764ba2; color: white; border: none; border-radius: 5px; cursor: pointer; font-weight: 600;">Adicionar</button>
-                </div>
-            </div>
 
             <!-- PALCO - NOVO -->
             <div class="section-title">🎭 PALCO - NOVO</div>
@@ -1546,7 +1464,7 @@
                 <div id="auditorio-seg-avcb-campos" class="campos-desabilitados">
                     <div class="rider-row">
                         <div><div class="rider-label">Válido?</div><select class="rider-input" id="auditorio-seg-avcb-valido" disabled><option>Sim</option><option>Não</option></select></div>
-                        <div><div class="rider-label">Data Vencimento</div><input type="text" class="rider-input" id="auditorio-seg-avcb-vencimento" placeholder="dd/mm/aaaa" maxlength="10" inputmode="numeric" oninput="formatarDataAutomatica(this)" disabled></div>
+                        <div><div class="rider-label">Data Vencimento</div><input type="text" class="rider-input" id="auditorio-seg-avcb-vencimento" disabled></div>
                         <div><div class="rider-label">Processo Nº</div><input type="text" class="rider-input" id="auditorio-seg-avcb-numero" disabled></div>
                     </div>
                     <div class="form-group"><div class="rider-label">Observações</div><textarea class="rider-input" id="auditorio-seg-avcb-obs" disabled></textarea></div>
@@ -1602,7 +1520,6 @@
             </div>
             
             <button class="btn btn-success" data-onclick="saveFormAuditorio()">✓ SALVAR AUDITÓRIO</button>
-            <button class="btn btn-primary" data-onclick="baixarRelatorioAtual('auditorio')">⬇️ BAIXAR RELATÓRIO</button>
         </div>
     </div>
 
@@ -1616,9 +1533,8 @@
             <div class="form-group"><label>Nome da Casa de Cultura</label><input type="text" id="casacultura-nome" placeholder="Nome"></div>
             <div class="form-group"><label>Endereço Completo</label><textarea id="casacultura-endereco" placeholder="Endereço"></textarea></div>
             <div class="form-group"><label>Telefone</label><input type="text" id="casacultura-telefone" placeholder="(00) 0000-0000"></div>
-            <div class="form-group"><label>Email</label><input type="text" id="casacultura-email" placeholder="email@example.com" onblur="validarEmailCampo(this)"></div>
+            <div class="form-group"><label>Email</label><input type="text" id="casacultura-email" placeholder="email@example.com"></div>
             <div class="form-group"><label>Responsável</label><input type="text" id="casacultura-responsavel"></div>
-            <div class="form-group"><label>Telefone do Responsável</label><input type="text" id="casacultura-telefone-responsavel" placeholder="(00) 0000-0000"></div>
             <div class="form-group"><label>Observações da Identificação</label><textarea id="casacultura-id-obs" placeholder="Informações adicionais"></textarea></div>
 
             <!-- BLOCO 1: INFRAESTRUTURA FÍSICA E ARQUITETÔNICA -->
@@ -2105,7 +2021,7 @@
                 <div id="cc-avcb-campos" class="campos-desabilitados">
                     <div class="rider-row">
                         <div><div class="rider-label">Válido?</div><select class="rider-input" id="cc-avcb-valido" disabled><option>Sim</option><option>Não</option></select></div>
-                        <div><div class="rider-label">Data Vencimento</div><input type="text" class="rider-input" id="cc-avcb-vencimento" placeholder="dd/mm/aaaa" maxlength="10" inputmode="numeric" oninput="formatarDataAutomatica(this)" disabled></div>
+                        <div><div class="rider-label">Data Vencimento</div><input type="text" class="rider-input" id="cc-avcb-vencimento" disabled></div>
                         <div><div class="rider-label">Processo Nº</div><input type="text" class="rider-input" id="cc-avcb-numero" disabled></div>
                     </div>
                     <div class="form-group"><div class="rider-label">Observações</div><textarea class="rider-input" id="cc-avcb-obs" disabled></textarea></div>
@@ -2161,35 +2077,7 @@
             </div>
 
             <div class="form-group"><label>Observações Gerais / Recomendações</label><textarea id="casacultura-obs-geral" placeholder="Observações finais do levantamento técnico"></textarea></div>
-
-            <!-- Adicionar Fotos -->
-            <div class="form-group">
-                <label style="font-weight: bold; color: #333;">📷 Adicionar Fotos</label>
-                <div id="casacultura-fotos-lista" style="background: #f9f9f9; padding: 10px; border-radius: 5px; margin-bottom: 10px; border-left: 4px solid #667eea; min-height: 40px;">
-                    <small style="color: #999;">Nenhuma foto adicionada</small>
-                </div>
-                <div style="display: grid; grid-template-columns: 1fr 1fr auto; gap: 10px; align-items: end;">
-                    <input type="text" id="casacultura-foto-desc" placeholder="Descrição (ex: Fachada)">
-                    <input type="file" id="casacultura-foto-file" accept="image/*">
-                    <button type="button" onclick="adicionarFoto('casacultura')" style="padding: 10px; background: #667eea; color: white; border: none; border-radius: 5px; cursor: pointer; font-weight: 600;">Adicionar</button>
-                </div>
-            </div>
-
-            <!-- Adicionar Documentos -->
-            <div class="form-group">
-                <label style="font-weight: bold; color: #333;">📄 Adicionar Documentos</label>
-                <div id="casacultura-docs-lista" style="background: #f9f9f9; padding: 10px; border-radius: 5px; margin-bottom: 10px; border-left: 4px solid #764ba2; min-height: 40px;">
-                    <small style="color: #999;">Nenhum documento adicionado</small>
-                </div>
-                <div style="display: grid; grid-template-columns: 1fr 1fr auto; gap: 10px; align-items: end;">
-                    <input type="text" id="casacultura-doc-desc" placeholder="Descrição (ex: Projeto)">
-                    <input type="file" id="casacultura-doc-file" accept=".pdf">
-                    <button type="button" onclick="adicionarDocumento('casacultura')" style="padding: 10px; background: #764ba2; color: white; border: none; border-radius: 5px; cursor: pointer; font-weight: 600;">Adicionar</button>
-                </div>
-            </div>
-
             <button class="btn btn-success" data-onclick="saveFormCasaCultura()">✓ SALVAR CASA DE CULTURA</button>
-            <button class="btn btn-primary" data-onclick="baixarRelatorioAtual('casacultura')">⬇️ BAIXAR RELATÓRIO</button>
         </div>
     </div>
 
@@ -2203,37 +2091,10 @@
             <div class="form-group"><label>Nome da Praça</label><input type="text" id="praca-nome" placeholder="Nome"></div>
             <div class="form-group"><label>Endereço / Localização</label><textarea id="praca-endereco" placeholder="Endereço completo"></textarea></div>
             <div class="form-group"><label>Telefone</label><input type="text" id="praca-telefone" placeholder="(00) 0000-0000"></div>
-            <div class="form-group"><label>Email / Contato</label><input type="text" id="praca-email" placeholder="email@example.com" onblur="validarEmailCampo(this)"></div>
+            <div class="form-group"><label>Email / Contato</label><input type="text" id="praca-email" placeholder="email@example.com"></div>
             <div class="form-group"><label>Responsável / Gestor</label><input type="text" id="praca-responsavel"></div>
-            <div class="form-group"><label>Telefone do Responsável</label><input type="text" id="praca-telefone-responsavel" placeholder="(00) 0000-0000"></div>
             <div class="form-group"><label>Capacidade Estimada (pessoas)</label><input type="number" id="praca-capacidade"></div>
             <div class="form-group"><label>Observações da Identificação</label><textarea id="praca-id-obs" placeholder="Informações adicionais"></textarea></div>
-
-            <!-- Adicionar Fotos - PRAÇA -->
-            <div class="form-group">
-                <label style="font-weight: bold; color: #333;">📷 Adicionar Fotos</label>
-                <div id="praca-fotos-lista" style="background: #f9f9f9; padding: 10px; border-radius: 5px; margin-bottom: 10px; border-left: 4px solid #667eea; min-height: 40px;">
-                    <small style="color: #999;">Nenhuma foto adicionada</small>
-                </div>
-                <div style="display: grid; grid-template-columns: 1fr 1fr auto; gap: 10px; align-items: end;">
-                    <input type="text" id="praca-foto-desc" placeholder="Descrição (ex: Fachada)">
-                    <input type="file" id="praca-foto-file" accept="image/*">
-                    <button type="button" onclick="adicionarFoto('praca')" style="padding: 10px; background: #667eea; color: white; border: none; border-radius: 5px; cursor: pointer; font-weight: 600;">Adicionar</button>
-                </div>
-            </div>
-
-            <!-- Adicionar Documentos - PRAÇA -->
-            <div class="form-group">
-                <label style="font-weight: bold; color: #333;">📄 Adicionar Documentos</label>
-                <div id="praca-docs-lista" style="background: #f9f9f9; padding: 10px; border-radius: 5px; margin-bottom: 10px; border-left: 4px solid #764ba2; min-height: 40px;">
-                    <small style="color: #999;">Nenhum documento adicionado</small>
-                </div>
-                <div style="display: grid; grid-template-columns: 1fr 1fr auto; gap: 10px; align-items: end;">
-                    <input type="text" id="praca-doc-desc" placeholder="Descrição (ex: Projeto)">
-                    <input type="file" id="praca-doc-file" accept=".pdf">
-                    <button type="button" onclick="adicionarDocumento('praca')" style="padding: 10px; background: #764ba2; color: white; border: none; border-radius: 5px; cursor: pointer; font-weight: 600;">Adicionar</button>
-                </div>
-            </div>
 
             <!-- 1. ESTRUTURAS CULTURAIS, HISTÓRICAS E ÁREA DE EVENTOS -->
             <div class="section-title">1️⃣ ESTRUTURAS CULTURAIS, HISTÓRICAS E ÁREA DE EVENTOS</div>
@@ -2642,7 +2503,6 @@
             <div class="form-group"><label>Descrição Geral da Praça</label><textarea id="praca-desc-geral" placeholder="Histórico, restrições legais, tombamentos, observações de zeladoria, etc."></textarea></div>
 
             <button class="btn btn-success" data-onclick="saveForm('praca')">✓ SALVAR PRAÇA</button>
-            <button class="btn btn-primary" data-onclick="baixarRelatorioAtual('praca')">⬇️ BAIXAR RELATÓRIO</button>
         </div>
     </div>
 
@@ -2655,38 +2515,11 @@
             <div class="form-group"><label>Nome da Biblioteca</label><input type="text" id="biblioteca-nome" placeholder="Nome"></div>
             <div class="form-group"><label>Endereço Completo</label><textarea id="biblioteca-endereco" placeholder="Endereço"></textarea></div>
             <div class="form-group"><label>Telefone</label><input type="text" id="biblioteca-telefone" placeholder="(00) 0000-0000"></div>
-            <div class="form-group"><label>Email</label><input type="text" id="biblioteca-email" placeholder="email@example.com" onblur="validarEmailCampo(this)"></div>
+            <div class="form-group"><label>Email</label><input type="text" id="biblioteca-email" placeholder="email@example.com"></div>
             <div class="form-group"><label>Responsável</label><input type="text" id="biblioteca-responsavel"></div>
-            <div class="form-group"><label>Telefone do Responsável</label><input type="text" id="biblioteca-telefone-responsavel" placeholder="(00) 0000-0000"></div>
             <div class="form-group"><label>Capacidade (pessoas)</label><input type="number" id="biblioteca-capacidade"></div>
             <div class="form-group"><label>Quantidade do Acervo (títulos)</label><input type="number" id="biblioteca-acervo-qtd" placeholder="Quantidade total de livros/títulos"></div>
             <div class="form-group"><label>Observações da Identificação</label><textarea id="biblioteca-id-obs" placeholder="Informações adicionais"></textarea></div>
-
-            <!-- Adicionar Fotos - BIBLIOTECA -->
-            <div class="form-group">
-                <label style="font-weight: bold; color: #333;">📷 Adicionar Fotos</label>
-                <div id="biblioteca-fotos-lista" style="background: #f9f9f9; padding: 10px; border-radius: 5px; margin-bottom: 10px; border-left: 4px solid #667eea; min-height: 40px;">
-                    <small style="color: #999;">Nenhuma foto adicionada</small>
-                </div>
-                <div style="display: grid; grid-template-columns: 1fr 1fr auto; gap: 10px; align-items: end;">
-                    <input type="text" id="biblioteca-foto-desc" placeholder="Descrição (ex: Fachada)">
-                    <input type="file" id="biblioteca-foto-file" accept="image/*">
-                    <button type="button" onclick="adicionarFoto('biblioteca')" style="padding: 10px; background: #667eea; color: white; border: none; border-radius: 5px; cursor: pointer; font-weight: 600;">Adicionar</button>
-                </div>
-            </div>
-
-            <!-- Adicionar Documentos - BIBLIOTECA -->
-            <div class="form-group">
-                <label style="font-weight: bold; color: #333;">📄 Adicionar Documentos</label>
-                <div id="biblioteca-docs-lista" style="background: #f9f9f9; padding: 10px; border-radius: 5px; margin-bottom: 10px; border-left: 4px solid #764ba2; min-height: 40px;">
-                    <small style="color: #999;">Nenhum documento adicionado</small>
-                </div>
-                <div style="display: grid; grid-template-columns: 1fr 1fr auto; gap: 10px; align-items: end;">
-                    <input type="text" id="biblioteca-doc-desc" placeholder="Descrição (ex: Projeto)">
-                    <input type="file" id="biblioteca-doc-file" accept=".pdf">
-                    <button type="button" onclick="adicionarDocumento('biblioteca')" style="padding: 10px; background: #764ba2; color: white; border: none; border-radius: 5px; cursor: pointer; font-weight: 600;">Adicionar</button>
-                </div>
-            </div>
 
             <!-- 1. SISTEMAS DE TECNOLOGIA, PESQUISA E CONSULTA -->
             <div class="section-title">1️⃣ SISTEMAS DE TECNOLOGIA, PESQUISA E CONSULTA</div>
@@ -3204,7 +3037,7 @@
                 <div id="bib-seg-avcb-campos" class="campos-desabilitados">
                     <div class="rider-row">
                         <div><div class="rider-label">Válido?</div><select class="rider-input" id="bib-seg-avcb-valido" disabled><option>Sim</option><option>Não</option></select></div>
-                        <div><div class="rider-label">Data Vencimento</div><input type="text" class="rider-input" id="bib-seg-avcb-vencimento" placeholder="dd/mm/aaaa" maxlength="10" inputmode="numeric" oninput="formatarDataAutomatica(this)" disabled></div>
+                        <div><div class="rider-label">Data Vencimento</div><input type="text" class="rider-input" id="bib-seg-avcb-vencimento" disabled></div>
                         <div><div class="rider-label">Processo Nº</div><input type="text" class="rider-input" id="bib-seg-avcb-numero" disabled></div>
                     </div>
                     <div class="form-group"><div class="rider-label">Observações</div><textarea class="rider-input" id="bib-seg-avcb-obs" disabled></textarea></div>
@@ -3260,7 +3093,6 @@
             </div>
 
             <button class="btn btn-success" data-onclick="saveForm('biblioteca')">✓ SALVAR BIBLIOTECA</button>
-            <button class="btn btn-primary" data-onclick="baixarRelatorioAtual('biblioteca')">⬇️ BAIXAR RELATÓRIO</button>
         </div>
     </div>
 
@@ -3273,37 +3105,10 @@
             <div class="form-group"><label>Nome do Ginásio</label><input type="text" id="ginasio-nome" placeholder="Nome"></div>
             <div class="form-group"><label>Endereço Completo</label><textarea id="ginasio-endereco" placeholder="Endereço completo"></textarea></div>
             <div class="form-group"><label>Telefone</label><input type="text" id="ginasio-telefone" placeholder="(00) 0000-0000"></div>
-            <div class="form-group"><label>Email</label><input type="text" id="ginasio-email" placeholder="email@example.com" onblur="validarEmailCampo(this)"></div>
+            <div class="form-group"><label>Email</label><input type="text" id="ginasio-email" placeholder="email@example.com"></div>
             <div class="form-group"><label>Responsável</label><input type="text" id="ginasio-responsavel"></div>
-            <div class="form-group"><label>Telefone do Responsável</label><input type="text" id="ginasio-telefone-responsavel" placeholder="(00) 0000-0000"></div>
             <div class="form-group"><label>Capacidade Total (pessoas)</label><input type="number" id="ginasio-capacidade"></div>
             <div class="form-group"><label>Observações da Identificação</label><textarea id="ginasio-id-obs" placeholder="Informações adicionais"></textarea></div>
-
-            <!-- Adicionar Fotos - GINÁSIO -->
-            <div class="form-group">
-                <label style="font-weight: bold; color: #333;">📷 Adicionar Fotos</label>
-                <div id="ginasio-fotos-lista" style="background: #f9f9f9; padding: 10px; border-radius: 5px; margin-bottom: 10px; border-left: 4px solid #667eea; min-height: 40px;">
-                    <small style="color: #999;">Nenhuma foto adicionada</small>
-                </div>
-                <div style="display: grid; grid-template-columns: 1fr 1fr auto; gap: 10px; align-items: end;">
-                    <input type="text" id="ginasio-foto-desc" placeholder="Descrição (ex: Fachada)">
-                    <input type="file" id="ginasio-foto-file" accept="image/*">
-                    <button type="button" onclick="adicionarFoto('ginasio')" style="padding: 10px; background: #667eea; color: white; border: none; border-radius: 5px; cursor: pointer; font-weight: 600;">Adicionar</button>
-                </div>
-            </div>
-
-            <!-- Adicionar Documentos - GINÁSIO -->
-            <div class="form-group">
-                <label style="font-weight: bold; color: #333;">📄 Adicionar Documentos</label>
-                <div id="ginasio-docs-lista" style="background: #f9f9f9; padding: 10px; border-radius: 5px; margin-bottom: 10px; border-left: 4px solid #764ba2; min-height: 40px;">
-                    <small style="color: #999;">Nenhum documento adicionado</small>
-                </div>
-                <div style="display: grid; grid-template-columns: 1fr 1fr auto; gap: 10px; align-items: end;">
-                    <input type="text" id="ginasio-doc-desc" placeholder="Descrição (ex: Projeto)">
-                    <input type="file" id="ginasio-doc-file" accept=".pdf">
-                    <button type="button" onclick="adicionarDocumento('ginasio')" style="padding: 10px; background: #764ba2; color: white; border: none; border-radius: 5px; cursor: pointer; font-weight: 600;">Adicionar</button>
-                </div>
-            </div>
 
             <!-- 1. VIABILIDADE E PROTEÇÃO DA QUADRA -->
             <div class="section-title">1️⃣ VIABILIDADE E PROTEÇÃO DA QUADRA</div>
@@ -3642,7 +3447,7 @@
                 <div id="gin-seg-avcb-campos" class="campos-desabilitados">
                     <div class="rider-row">
                         <div><div class="rider-label">Válido?</div><select class="rider-input" id="gin-seg-avcb-valido" disabled><option>Sim</option><option>Não</option></select></div>
-                        <div><div class="rider-label">Data Vencimento</div><input type="text" class="rider-input" id="gin-seg-avcb-vencimento" placeholder="dd/mm/aaaa" maxlength="10" inputmode="numeric" oninput="formatarDataAutomatica(this)" disabled></div>
+                        <div><div class="rider-label">Data Vencimento</div><input type="text" class="rider-input" id="gin-seg-avcb-vencimento" disabled></div>
                         <div><div class="rider-label">Processo Nº</div><input type="text" class="rider-input" id="gin-seg-avcb-numero" disabled></div>
                     </div>
                     <div class="form-group"><div class="rider-label">Observações</div><textarea class="rider-input" id="gin-seg-avcb-obs" disabled></textarea></div>
@@ -3702,7 +3507,6 @@
             <div class="form-group"><label>Observações Gerais e Recomendações</label><textarea id="ginasio-desc-geral" placeholder="Condições especiais, restrições de uso, eventos anteriores, etc."></textarea></div>
 
             <button class="btn btn-success" data-onclick="saveForm('ginasio')">✓ SALVAR GINÁSIO</button>
-            <button class="btn btn-primary" data-onclick="baixarRelatorioAtual('ginasio')">⬇️ BAIXAR RELATÓRIO</button>
         </div>
     </div>
 </div>
@@ -3734,9 +3538,8 @@
             </div>
             <div class="form-group"><label>Endereço / Localização</label><textarea id="generico-endereco" placeholder="Endereço completo, bairro, ponto de referência"></textarea></div>
             <div class="form-group"><label>Telefone</label><input type="text" id="generico-telefone" placeholder="(00) 0000-0000"></div>
-            <div class="form-group"><label>Email / Contato</label><input type="text" id="generico-email" placeholder="email@example.com" onblur="validarEmailCampo(this)"></div>
+            <div class="form-group"><label>Email / Contato</label><input type="text" id="generico-email" placeholder="email@example.com"></div>
             <div class="form-group"><label>Responsável / Gestor do Espaço</label><input type="text" id="generico-responsavel"></div>
-            <div class="form-group"><label>Telefone do Responsável</label><input type="text" id="generico-telefone-responsavel" placeholder="(00) 0000-0000"></div>
             <div class="form-group"><label>Vínculo / Natureza</label>
                 <select id="generico-vinculo">
                     <option value="">Selecione...</option>
@@ -4088,7 +3891,7 @@
                 <div id="generico-avcb-campos" class="campos-desabilitados">
                     <div class="rider-row">
                         <div><div class="rider-label">Válido?</div><select class="rider-input" id="generico-avcb-valido" disabled><option>Sim</option><option>Não</option><option>Vencido</option><option>Em processo</option></select></div>
-                        <div><div class="rider-label">Data de Vencimento</div><input type="text" class="rider-input" id="generico-avcb-venc" placeholder="dd/mm/aaaa" maxlength="10" inputmode="numeric" oninput="formatarDataAutomatica(this)" disabled></div>
+                        <div><div class="rider-label">Data de Vencimento</div><input type="text" class="rider-input" id="generico-avcb-venc" disabled></div>
                         <div><div class="rider-label">Nº do Processo</div><input type="text" class="rider-input" id="generico-avcb-processo" disabled></div>
                     </div>
                     <div class="form-group"><div class="rider-label">Observações</div><textarea class="rider-input" id="generico-avcb-obs" disabled></textarea></div>
@@ -4158,34 +3961,7 @@
             <div class="form-group"><label>Adaptações Necessárias para Uso Cultural</label><textarea id="generico-adaptacoes" placeholder="O que precisaria ser providenciado para receber eventos culturais"></textarea></div>
             <div class="form-group"><label>Observações Gerais e Recomendações</label><textarea id="generico-desc-geral" placeholder="Potencialidades, histórico de uso, contato adicional, etc."></textarea></div>
 
-            <!-- Adicionar Fotos -->
-            <div class="form-group">
-                <label style="font-weight: bold; color: #333;">📷 Adicionar Fotos</label>
-                <div id="generico-fotos-lista" style="background: #f9f9f9; padding: 10px; border-radius: 5px; margin-bottom: 10px; border-left: 4px solid #667eea; min-height: 40px;">
-                    <small style="color: #999;">Nenhuma foto adicionada</small>
-                </div>
-                <div style="display: grid; grid-template-columns: 1fr 1fr auto; gap: 10px; align-items: end;">
-                    <input type="text" id="generico-foto-desc" placeholder="Descrição (ex: Fachada)">
-                    <input type="file" id="generico-foto-file" accept="image/*">
-                    <button type="button" onclick="adicionarFoto('generico')" style="padding: 10px; background: #667eea; color: white; border: none; border-radius: 5px; cursor: pointer; font-weight: 600;">Adicionar</button>
-                </div>
-            </div>
-
-            <!-- Adicionar Documentos -->
-            <div class="form-group">
-                <label style="font-weight: bold; color: #333;">📄 Adicionar Documentos</label>
-                <div id="generico-docs-lista" style="background: #f9f9f9; padding: 10px; border-radius: 5px; margin-bottom: 10px; border-left: 4px solid #764ba2; min-height: 40px;">
-                    <small style="color: #999;">Nenhum documento adicionado</small>
-                </div>
-                <div style="display: grid; grid-template-columns: 1fr 1fr auto; gap: 10px; align-items: end;">
-                    <input type="text" id="generico-doc-desc" placeholder="Descrição (ex: Projeto)">
-                    <input type="file" id="generico-doc-file" accept=".pdf">
-                    <button type="button" onclick="adicionarDocumento('generico')" style="padding: 10px; background: #764ba2; color: white; border: none; border-radius: 5px; cursor: pointer; font-weight: 600;">Adicionar</button>
-                </div>
-            </div>
-
             <button class="btn btn-success" data-onclick="saveFormGenerico()">✓ SALVAR ESPAÇO GENÉRICO</button>
-            <button class="btn btn-primary" data-onclick="baixarRelatorioAtual('generico')">⬇️ BAIXAR RELATÓRIO</button>
         </div>
     </div>
 
@@ -4209,244 +3985,14 @@ const SERVIDOR_URL = 'https://inventario-equipamentos-paulo.vercel.app';
 let googleAuthToken = null;
 let pastasMunicipio = {}; // { 'rio-claro': 'ID_DA_PASTA', ... }
 
-// ============================================================
-// FIREBASE - LOGIN COM GOOGLE + BANCO DE DADOS COMPARTILHADO
-// ============================================================
-// Antes desta funcionalidade, os dados do formulário (municipios/equipamentos) só
-// existiam no localStorage — ou seja, no navegador de quem preencheu, sem nenhum
-// aparelho conseguir ver o que outro salvou. Agora eles vivem no Firestore (um
-// documento por município, na coleção "municipios"), sincronizados em tempo real
-// para todo aparelho logado com uma conta Google autorizada.
-const firebaseConfig = {
-    apiKey: "AIzaSyBLRoi3OTo3dRZdZg2EGyGGNXfRf_rMdLE",
-    authDomain: "inventario-equipamentos.firebaseapp.com",
-    projectId: "inventario-equipamentos",
-    storageBucket: "inventario-equipamentos.firebasestorage.app",
-    messagingSenderId: "773414291924",
-    appId: "1:773414291924:web:5668679360b35a52022e41"
-};
-
-const firebaseDisponivel = typeof firebase !== 'undefined';
-let auth = null;
-let db = null;
-let usuarioAtual = null;
-let pararSincronizacaoMunicipios = null;
-let primeiraSincronizacaoRecebida = false;
-// Modo teste: ativado quando alguém entra como Visitante (login anônimo), sem precisar
-// de conta Google nem autorização prévia. Nesse modo os dados vão para uma coleção
-// separada no Firestore ("municipios_teste"), isolada dos dados reais dos municípios —
-// a pessoa pode usar TODAS as funcionalidades livremente, sem risco de mexer em dados
-// de verdade.
-let modoTeste = false;
-let NOME_COLECAO_MUNICIPIOS = 'municipios';
-
-if (firebaseDisponivel) {
-    firebase.initializeApp(firebaseConfig);
-    auth = firebase.auth();
-    db = firebase.firestore();
-} else {
-    console.error('❌ SDK do Firebase não carregou (sem conexão com a internet?)');
-}
-
-function fazerLoginGoogle() {
-    if (!firebaseDisponivel) {
-        document.getElementById('login-msg').textContent = '⚠️ Não foi possível carregar o sistema de login. Verifique sua conexão com a internet e recarregue a página.';
-        return;
-    }
-    document.getElementById('login-msg').textContent = '';
-    const provider = new firebase.auth.GoogleAuthProvider();
-    auth.signInWithPopup(provider).catch(erro => {
-        console.error('❌ Erro no login:', erro);
-        document.getElementById('login-msg').textContent = '⚠️ Erro ao entrar: ' + erro.message;
-    });
-}
-
-// Login anônimo, para qualquer pessoa testar a ferramenta completa sem precisar de
-// conta Google nem autorização — os dados ficam isolados numa coleção de teste.
-function fazerLoginVisitante() {
-    if (!firebaseDisponivel) {
-        document.getElementById('login-msg').textContent = '⚠️ Não foi possível carregar o sistema de login. Verifique sua conexão com a internet e recarregue a página.';
-        return;
-    }
-    document.getElementById('login-msg').textContent = '';
-    auth.signInAnonymously().catch(erro => {
-        console.error('❌ Erro no login de visitante:', erro);
-        document.getElementById('login-msg').textContent = '⚠️ Erro ao entrar como visitante: ' + erro.message;
-    });
-}
-
-function fazerLogout() {
-    if (pararSincronizacaoMunicipios) {
-        pararSincronizacaoMunicipios();
-        pararSincronizacaoMunicipios = null;
-    }
-    primeiraSincronizacaoRecebida = false;
-    modoTeste = false;
-    NOME_COLECAO_MUNICIPIOS = 'municipios';
-    if (auth) auth.signOut();
-}
-
-function mostrarTelaLogin() {
-    document.getElementById('tela-login').style.display = 'flex';
-    document.getElementById('app-container').style.display = 'none';
-}
-
-function esconderTelaLoginEMostrarApp() {
-    document.getElementById('tela-login').style.display = 'none';
-    document.getElementById('app-container').style.display = 'block';
-    const indicador = document.getElementById('usuario-logado-indicador');
-    if (indicador && usuarioAtual) {
-        indicador.style.display = 'flex';
-        document.getElementById('usuario-logado-email').textContent = modoTeste ? 'Visitante (modo teste)' : usuarioAtual.email;
-    }
-    const bannerTeste = document.getElementById('banner-modo-teste');
-    if (bannerTeste) bannerTeste.style.display = modoTeste ? 'block' : 'none';
-}
-
-// Remove recursivamente campos "undefined" de um objeto/array — o Firestore rejeita
-// gravações que contenham "undefined" em qualquer campo (ex: pastaId ainda não
-// definido num município recém-criado), então limpamos antes de gravar.
-function removerUndefinedRecursivo(valor) {
-    if (Array.isArray(valor)) {
-        return valor.map(removerUndefinedRecursivo);
-    }
-    if (valor && typeof valor === 'object') {
-        const limpo = {};
-        Object.keys(valor).forEach(chave => {
-            if (valor[chave] === undefined) return;
-            limpo[chave] = removerUndefinedRecursivo(valor[chave]);
-        });
-        return limpo;
-    }
-    return valor;
-}
-
-// Grava todos os municípios em memória no Firestore compartilhado (um documento por
-// município). Chamada pelo saveData(), que continua também gravando no localStorage
-// como cache local — assim o app continua funcionando (em modo só-leitura do último
-// estado conhecido) mesmo numa queda momentânea de conexão.
-async function sincronizarMunicipiosParaFirestore() {
-    if (!firebaseDisponivel || !db || !usuarioAtual) {
-        console.log('[SYNC] Gravação ignorada: firebaseDisponivel=', firebaseDisponivel, 'db=', !!db, 'usuarioAtual=', !!usuarioAtual);
-        return;
-    }
-    try {
-        const lote = db.batch();
-        const chaves = Object.keys(municipios);
-        chaves.forEach(chave => {
-            const ref = db.collection(NOME_COLECAO_MUNICIPIOS).doc(chave);
-            lote.set(ref, removerUndefinedRecursivo(municipios[chave]));
-        });
-        await lote.commit();
-        console.log('[SYNC] Gravação concluída no Firestore —', chaves.length, 'município(s):', chaves);
-    } catch (erro) {
-        console.error('[SYNC] ❌ Erro ao gravar no Firestore:', erro.code, erro.message);
-        showMsg('⚠️ Erro ao sincronizar dados com o servidor: ' + erro.message);
-    }
-}
-
-// Ouve em tempo real a coleção "municipios" no Firestore — qualquer alteração feita
-// por qualquer aparelho logado chega aqui e atualiza a tela automaticamente.
-function iniciarSincronizacaoMunicipios() {
-    if (!firebaseDisponivel || !db) { console.log('[SYNC] Não iniciado: firebaseDisponivel=', firebaseDisponivel, 'db=', !!db); return; }
-    if (pararSincronizacaoMunicipios) { console.log('[SYNC] Listener já estava ativo, ignorando nova chamada'); return; }
-
-    console.log('[SYNC] Iniciando listener em tempo real na coleção "municipios"...');
-    pararSincronizacaoMunicipios = db.collection(NOME_COLECAO_MUNICIPIOS).onSnapshot((snapshot) => {
-        const municipiosAtualizados = {};
-        snapshot.forEach(doc => { municipiosAtualizados[doc.id] = doc.data(); });
-        console.log('[SYNC] Snapshot recebido —', Object.keys(municipiosAtualizados).length, 'município(s):', Object.keys(municipiosAtualizados), '| fromCache:', snapshot.metadata.fromCache, '| hasPendingWrites:', snapshot.metadata.hasPendingWrites);
-        municipios = municipiosAtualizados;
-        localStorage.setItem(modoTeste ? 'municipios_teste' : 'municipios', JSON.stringify(municipios)); // cache local
-
-        if (!primeiraSincronizacaoRecebida) {
-            primeiraSincronizacaoRecebida = true;
-            loadData();
-        } else {
-            if (municipioAtual && !municipios[municipioAtual]) {
-                // O município selecionado neste aparelho foi apagado em outro lugar
-                municipioAtual = null;
-                dados = {};
-                ocultarAbasEquipamentos();
-                limparFormularioMunicipio();
-            } else if (municipioAtual && municipios[municipioAtual]) {
-                dados = municipios[municipioAtual].equipamentos || {};
-            }
-            atualizarDropdownMunicipios();
-            atualizarResumoPrincipal();
-            updateLists();
-            console.log('[SYNC] Tela atualizada após snapshot');
-        }
-    }, (erro) => {
-        console.error('[SYNC] ❌ Erro na sincronização com Firestore:', erro.code, erro.message);
-        showMsg('⚠️ Erro de sincronização: ' + erro.message);
-    });
-}
-
-if (firebaseDisponivel) {
-    auth.onAuthStateChanged(async (user) => {
-        if (!user) {
-            usuarioAtual = null;
-            mostrarTelaLogin();
-            return;
-        }
-
-        // Visitante (login anônimo): não passa pela lista de autorizados — é
-        // automaticamente liberado, mas só enxerga/edita a coleção de teste.
-        if (user.isAnonymous) {
-            modoTeste = true;
-            NOME_COLECAO_MUNICIPIOS = 'municipios_teste';
-            usuarioAtual = user;
-            document.getElementById('login-msg').textContent = '';
-            document.getElementById('login-carregando').style.display = 'none';
-            esconderTelaLoginEMostrarApp();
-            iniciarSincronizacaoMunicipios();
-            return;
-        }
-
-        const email = user.email.toLowerCase();
-        document.getElementById('login-msg').textContent = '';
-        document.getElementById('login-carregando').style.display = 'block';
-
-        try {
-            const doc = await db.collection('usuarios_autorizados').doc(email).get();
-            if (!doc.exists) {
-                document.getElementById('login-carregando').style.display = 'none';
-                document.getElementById('login-msg').textContent = '⚠️ O e-mail ' + user.email + ' não tem acesso autorizado. Peça liberação ao administrador.';
-                await auth.signOut();
-                return;
-            }
-        } catch (erro) {
-            console.error('❌ Erro ao verificar autorização:', erro);
-            document.getElementById('login-carregando').style.display = 'none';
-            document.getElementById('login-msg').textContent = '⚠️ Erro ao verificar autorização: ' + erro.message;
-            await auth.signOut();
-            return;
-        }
-
-        modoTeste = false;
-        NOME_COLECAO_MUNICIPIOS = 'municipios';
-        usuarioAtual = user;
-        document.getElementById('login-carregando').style.display = 'none';
-        esconderTelaLoginEMostrarApp();
-        iniciarSincronizacaoMunicipios();
-    });
-} else {
-    document.getElementById('login-msg') && (document.getElementById('login-msg').textContent = '⚠️ Não foi possível carregar o sistema de login. Verifique sua conexão com a internet e recarregue a página.');
-}
-
 // ===== FUNÇÕES GOOGLE DRIVE =====
 
 // Criar pasta para município no Google Drive
 async function criarPastaMunicipio(nomeMunicipio) {
     try {
-        // O Drive é o mesmo para todo mundo (não dá pra isolar como o Firestore sem
-        // reconfigurar o backend) — então, no modo teste, marcamos a pasta com um
-        // prefixo bem visível, pra nunca ficar parecendo um município real.
-        const nomePastaFinal = modoTeste ? `🧪 TESTE - ${nomeMunicipio}` : nomeMunicipio;
-        console.log('📍 Iniciando criação de pasta:', nomePastaFinal);
+        console.log('📍 Iniciando criação de pasta:', nomeMunicipio);
         console.log('🔗 URL:', `${SERVIDOR_URL}/api/uploadGoogleDrive`);
-
+        
         const response = await fetch(`${SERVIDOR_URL}/api/uploadGoogleDrive`, {
             method: 'POST',
             headers: {
@@ -4455,7 +4001,7 @@ async function criarPastaMunicipio(nomeMunicipio) {
             },
             body: JSON.stringify({
                 acao: 'criar-pasta',
-                nomePasta: nomePastaFinal,
+                nomePasta: nomeMunicipio,
                 pastaParentId: GOOGLE_DRIVE_CONFIG.PASTA_MAE_ID
             }),
             mode: 'cors'
@@ -4473,17 +4019,9 @@ async function criarPastaMunicipio(nomeMunicipio) {
         console.log('📋 Dados recebidos:', dados);
         
         if (dados.sucesso) {
-            // ✅ Normalizar chave para minúsculas
-            const chaveMunicipio = municipioAtual.toLowerCase().trim();
-            pastasMunicipio[chaveMunicipio] = dados.pastaId;
+            pastasMunicipio[municipioAtual] = dados.pastaId;
             localStorage.setItem('pastasMunicipio', JSON.stringify(pastasMunicipio));
-            // Também guarda no próprio município (mais confiável que depender só do mapa
-            // separado em localStorage, que pode ficar desatualizado)
-            if (municipios[chaveMunicipio]) {
-                municipios[chaveMunicipio].pastaId = dados.pastaId;
-                saveData();
-            }
-            console.log(`✅ Pasta criada para ${nomeMunicipio}`, chaveMunicipio, dados.pastaId);
+            console.log(`✅ Pasta criada para ${nomeMunicipio}`);
             showMsg('✅ Pasta criada no Google Drive!');
             return dados.pastaId;
         } else {
@@ -4562,62 +4100,33 @@ async function uploadFotoParaGoogleDrive(arquivo, nomeArquivo, tipoEquipamento) 
 let fotosTemporarias = {};
 let documentosTemporarios = {};
 let subpastasEquipamentos = {};
-let fotosExistentes = {};      // Fotos já enviadas ao Drive em salvamentos anteriores (sem base64)
-let documentosExistentes = {}; // Documentos já enviados ao Drive em salvamentos anteriores
 
 // Adicionar Foto
-// Gera uma miniatura reduzida (para o relatório e para guardar localmente sem pesar o
-// armazenamento) e captura a proporção (largura x altura) real da foto original.
-function gerarThumbnailFoto(base64Original, maxDim = 500, qualidade = 0.65) {
-    return new Promise((resolve) => {
-        const img = new Image();
-        img.onload = () => {
-            const largura = img.naturalWidth || img.width;
-            const altura = img.naturalHeight || img.height;
-            const escala = Math.min(1, maxDim / Math.max(largura, altura));
-            const canvas = document.createElement('canvas');
-            canvas.width = Math.max(1, Math.round(largura * escala));
-            canvas.height = Math.max(1, Math.round(altura * escala));
-            const ctx = canvas.getContext('2d');
-            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-            const thumbBase64 = canvas.toDataURL('image/jpeg', qualidade).split(',')[1];
-            resolve({ base64: thumbBase64, largura, altura });
-        };
-        img.onerror = () => resolve({ base64: null, largura: null, altura: null });
-        img.src = 'data:image/jpeg;base64,' + base64Original;
-    });
-}
-
 function adicionarFoto(tipo) {
     const descricao = document.getElementById(tipo + '-foto-desc')?.value.trim();
     const fileInput = document.getElementById(tipo + '-foto-file');
-
+    
     if (!descricao) {
         showMsg('⚠️ Digite uma descrição para a foto');
         return;
     }
-
+    
     if (!fileInput || !fileInput.files.length) {
         showMsg('⚠️ Selecione uma foto');
         return;
     }
-
+    
     const file = fileInput.files[0];
     const reader = new FileReader();
-
-    reader.onload = async (e) => {
+    
+    reader.onload = (e) => {
         if (!fotosTemporarias[tipo]) fotosTemporarias[tipo] = [];
-        const base64Original = e.target.result.split(',')[1];
-        const thumb = await gerarThumbnailFoto(base64Original);
         fotosTemporarias[tipo].push({
             descricao: descricao,
-            base64: base64Original,       // usado para enviar a foto original ao Drive
-            thumbBase64: thumb.base64,    // miniatura usada no relatório e guardada localmente
-            largura: thumb.largura,
-            altura: thumb.altura,
+            base64: e.target.result.split(',')[1],
             nome: file.name
         });
-
+        
         fileInput.value = '';
         document.getElementById(tipo + '-foto-desc').value = '';
         atualizarListaFotos(tipo);
@@ -4665,26 +4174,15 @@ function atualizarListaFotos(tipo) {
     const listaDiv = document.getElementById(tipo + '-fotos-lista');
     if (!listaDiv) return;
     listaDiv.innerHTML = '';
-
-    (fotosExistentes[tipo] || []).forEach((foto) => {
-        listaDiv.innerHTML += `
-            <div style="background: #f0f8ff; padding: 8px; margin: 5px 0; border-radius: 3px; display: flex; justify-content: space-between; align-items: center;">
-                <div>
-                    <strong>📷 ${foto.descricao}</strong>
-                    <small style="display: block; color: #666;">✅ Já enviada${foto.link ? ` · <a href="${foto.link}" target="_blank">ver</a>` : ''}</small>
-                </div>
-            </div>
-        `;
-    });
-
+    
     if (!fotosTemporarias[tipo]) return;
-
+    
     fotosTemporarias[tipo].forEach((foto, index) => {
         listaDiv.innerHTML += `
             <div style="background: white; padding: 8px; margin: 5px 0; border-radius: 3px; display: flex; justify-content: space-between; align-items: center;">
                 <div>
                     <strong>📷 ${foto.descricao}</strong>
-                    <small style="display: block; color: #666;">${foto.nome} · será enviada ao salvar</small>
+                    <small style="display: block; color: #666;">${foto.nome}</small>
                 </div>
                 <button type="button" onclick="removerFoto('${tipo}', ${index})" style="padding: 5px 10px; background: #ff6b6b; color: white; border: none; border-radius: 3px; cursor: pointer; font-size: 12px;">Remover</button>
             </div>
@@ -4697,26 +4195,15 @@ function atualizarListaDocumentos(tipo) {
     const listaDiv = document.getElementById(tipo + '-docs-lista');
     if (!listaDiv) return;
     listaDiv.innerHTML = '';
-
-    (documentosExistentes[tipo] || []).forEach((doc) => {
-        listaDiv.innerHTML += `
-            <div style="background: #f0f8ff; padding: 8px; margin: 5px 0; border-radius: 3px; display: flex; justify-content: space-between; align-items: center;">
-                <div>
-                    <strong>📄 ${doc.descricao}</strong>
-                    <small style="display: block; color: #666;">✅ Já enviado${doc.link ? ` · <a href="${doc.link}" target="_blank">ver</a>` : ''}</small>
-                </div>
-            </div>
-        `;
-    });
-
+    
     if (!documentosTemporarios[tipo]) return;
-
+    
     documentosTemporarios[tipo].forEach((doc, index) => {
         listaDiv.innerHTML += `
             <div style="background: white; padding: 8px; margin: 5px 0; border-radius: 3px; display: flex; justify-content: space-between; align-items: center;">
                 <div>
                     <strong>📄 ${doc.descricao}</strong>
-                    <small style="display: block; color: #666;">${doc.nome} · será enviado ao salvar</small>
+                    <small style="display: block; color: #666;">${doc.nome}</small>
                 </div>
                 <button type="button" onclick="removerDocumento('${tipo}', ${index})" style="padding: 5px 10px; background: #ff6b6b; color: white; border: none; border-radius: 3px; cursor: pointer; font-size: 12px;">Remover</button>
             </div>
@@ -4741,12 +4228,8 @@ function removerDocumento(tipo, index) {
 }
 
 // Criar Subpasta
-async function criarSubpastaEquipamento(tipo, nomeEquipamento, pastaParentId) {
+async function criarSubpastaEquipamento(nomeEquipamento, pastaParentId) {
     try {
-        // Montar nome da subpasta com padrão: tipo_nome
-        const nomeSubpasta = `${tipo}_${nomeEquipamento}`;
-        console.log(`📁 Criando subpasta: ${nomeSubpasta}`);
-        
         const response = await fetch(`${SERVIDOR_URL}/api/uploadGoogleDrive`, {
             method: 'POST',
             headers: {
@@ -4755,25 +4238,16 @@ async function criarSubpastaEquipamento(tipo, nomeEquipamento, pastaParentId) {
             },
             body: JSON.stringify({
                 acao: 'criar-subpasta',
-                nomeSubpasta: nomeSubpasta,
+                nomeSubpasta: nomeEquipamento,
                 pastaParentId: pastaParentId
             }),
             mode: 'cors'
         });
 
-        console.log('Response status:', response.status);
         const dados = await response.json();
-        console.log('📥 Response da API:', dados);
-        
-        if (dados.sucesso) {
-            console.log('✅ subpastaId retornada:', dados.subpastaId);
-            return dados.subpastaId;
-        } else {
-            console.error('❌ Erro na API:', dados.erro);
-            return null;
-        }
+        return dados.sucesso ? dados.subpastaId : null;
     } catch (erro) {
-        console.error('❌ Erro ao criar subpasta:', erro.message);
+        console.error('Erro ao criar subpasta:', erro);
         return null;
     }
 }
@@ -4781,10 +4255,6 @@ async function criarSubpastaEquipamento(tipo, nomeEquipamento, pastaParentId) {
 // Upload de Foto
 async function uploadFoto(nomeArquivo, conteudoBase64, subpastaId) {
     try {
-        console.log(`📤 uploadFoto: ${nomeArquivo}`);
-        console.log(`🆔 subpastaId: ${subpastaId}`);
-        console.log(`📊 Base64 length: ${conteudoBase64.length}`);
-        
         const response = await fetch(`${SERVIDOR_URL}/api/uploadGoogleDrive`, {
             method: 'POST',
             headers: {
@@ -4799,27 +4269,16 @@ async function uploadFoto(nomeArquivo, conteudoBase64, subpastaId) {
             }),
             mode: 'cors'
         });
-        
-        console.log('Response status:', response.status);
-        const resultado = await response.json();
-        console.log('📥 Response da API:', resultado);
-        
-        if (resultado.sucesso) {
-            console.log(`✅ Foto enviada: ${nomeArquivo}`);
-        } else {
-            console.error(`❌ Erro: ${resultado.erro}`);
-        }
-        return resultado;
+        return await response.json();
     } catch (erro) {
-        console.error('❌ Erro uploadFoto:', erro.message);
-        return { sucesso: false, erro: erro.message };
+        console.error('Erro ao upload foto:', erro);
+        return null;
     }
 }
 
 // Upload de Documento
 async function uploadDocumento(nomeArquivo, conteudoBase64, subpastaId) {
     try {
-        console.log(`📤 uploadDocumento: ${nomeArquivo}`);
         const response = await fetch(`${SERVIDOR_URL}/api/uploadGoogleDrive`, {
             method: 'POST',
             headers: {
@@ -4834,726 +4293,50 @@ async function uploadDocumento(nomeArquivo, conteudoBase64, subpastaId) {
             }),
             mode: 'cors'
         });
-        
-        const resultado = await response.json();
-        if (resultado.sucesso) {
-            console.log(`✅ Documento enviado: ${nomeArquivo}`);
-        } else {
-            console.error(`❌ Erro: ${resultado.erro}`);
-        }
-        return resultado;
+        return await response.json();
     } catch (erro) {
-        console.error('❌ Erro uploadDocumento:', erro.message);
-        return { sucesso: false, erro: erro.message };
+        console.error('Erro ao upload documento:', erro);
+        return null;
     }
-}
-
-// ============================================================
-// GERAR RELATÓRIO PDF
-// ============================================================
-async function gerarRelatorioPDF(tipo, obj, subpastaId, fotosEnviadas = [], documentosEnviados = [], opcoes = {}) {
-    const { baixar = false, enviarDrive = true } = opcoes;
-    try {
-        console.log('📄 Gerando relatório PDF para:', tipo, obj.nome);
-        
-        // Formatar data e hora
-        const agora = new Date();
-        const dia = String(agora.getDate()).padStart(2, '0');
-        const mes = String(agora.getMonth() + 1).padStart(2, '0');
-        const ano = agora.getFullYear();
-        const horas = String(agora.getHours()).padStart(2, '0');
-        const minutos = String(agora.getMinutes()).padStart(2, '0');
-        const segundos = String(agora.getSeconds()).padStart(2, '0');
-        
-        const dataHora = `${dia}_${mes}_${ano}_${horas}h${minutos}m${segundos}s`;
-        const nomePDF = `${tipo}_${obj.nome.replace(/\s+/g, '_')}_${dataHora}.pdf`;
-        
-        // Mapear tipo -> nome amigável e ícone
-        const TIPO_INFO = {
-            teatro: { nome: 'Teatro', icone: '🎭' },
-            auditorio: { nome: 'Auditório', icone: '🎤' },
-            casacultura: { nome: 'Casa de Cultura', icone: '🏛️' },
-            praca: { nome: 'Praça', icone: '🏞️' },
-            biblioteca: { nome: 'Biblioteca', icone: '📚' },
-            ginasio: { nome: 'Ginásio', icone: '🏀' },
-            generico: { nome: 'Equipamento Cultural', icone: '🏢' }
-        };
-        const infoTipo = TIPO_INFO[tipo] || { nome: tipo.toUpperCase(), icone: '📋' };
-        const nomeMunicipio = (municipioAtual && municipios[municipioAtual]) ? municipios[municipioAtual].nome : '';
-
-        // Formatar nome de campo em Título Legível (mais amigável que MAIÚSCULO)
-        const formatarTituloCampo = (chave) => chave
-            .replace(/_/g, ' ')
-            .replace(/\b\w/g, c => c.toUpperCase());
-
-        // Agrupar campos exatamente como o formulário agrupa (cada bloco ".rider-section"
-        // com título em <h4>, alternância Sim/Não e subcampos revelados só quando "Sim")
-        function coletarGruposFormulario() {
-            const grupos = [];
-            const chavesAgrupadas = new Set();
-
-            document.querySelectorAll('#' + tipo + ' .rider-section').forEach(secao => {
-                const tituloEl = secao.querySelector('h4, h3, h5');
-                const simEl = secao.querySelector('input[id$="-sim"]');
-                const naoEl = secao.querySelector('input[id$="-nao"]');
-                if (!tituloEl || (!simEl && !naoEl)) return;
-
-                const titulo = tituloEl.textContent.trim();
-                const idBase = (simEl || naoEl).id;
-                const chaveGrupo = idBase.replace(tipo + '-', '').replace(/-(sim|nao)$/, '');
-
-                const rotulo = (el) => {
-                    if (!el) return null;
-                    const label = document.querySelector(`label[for="${el.id}"]`);
-                    return label ? label.textContent.replace(/[()]/g, '').trim() : null;
-                };
-                const rotuloSim = rotulo(simEl) || 'Sim';
-                const rotuloNao = rotulo(naoEl) || 'Não';
-
-                if (simEl) chavesAgrupadas.add(simEl.id.replace(tipo + '-', ''));
-                if (naoEl) chavesAgrupadas.add(naoEl.id.replace(tipo + '-', ''));
-
-                let status = 'Não respondido';
-                let afirmativo = false;
-                if (simEl && obj[simEl.id.replace(tipo + '-', '')] === 'true') {
-                    status = rotuloSim;
-                    afirmativo = true;
-                } else if (naoEl && obj[naoEl.id.replace(tipo + '-', '')] === 'true') {
-                    status = rotuloNao;
-                }
-
-                const subcampos = [];
-                const camposDiv = document.getElementById(tipo + '-' + chaveGrupo + '-campos');
-                if (camposDiv) {
-                    camposDiv.querySelectorAll('input, select, textarea').forEach(el => {
-                        if (!el.id) return;
-                        const chave = el.id.replace(tipo + '-', '');
-                        chavesAgrupadas.add(chave);
-                        const valor = obj[chave];
-                        if (valor === undefined || valor === null || valor === '' || valor === 'N/A') return;
-                        const labelEl = el.closest('div') ? el.closest('div').querySelector('.rider-label') : null;
-                        const label = labelEl ? labelEl.textContent.trim() : formatarTituloCampo(chave.replace(chaveGrupo + '-', ''));
-                        const valorFormatado = valor === 'true' ? 'Sim' : (valor === 'false' ? 'Não' : valor);
-                        subcampos.push({ label, valor: valorFormatado });
-                    });
-                }
-
-                grupos.push({ titulo, status, afirmativo, subcampos });
-            });
-
-            return { grupos, chavesAgrupadas };
-        }
-
-        const { grupos: gruposFormulario, chavesAgrupadas } = coletarGruposFormulario();
-
-        // Criar HTML do relatório com layout pensado para impressão em folha A4
-        let htmlRelatorio = `
-<!DOCTYPE html>
-<html>
-<head>
-    <meta charset="UTF-8">
-    <style>
-        * { margin: 0; padding: 0; box-sizing: border-box; }
-        body {
-            font-family: 'Segoe UI', Arial, sans-serif;
-            font-size: 12px;
-            line-height: 1.55;
-            color: #333;
-        }
-        .container { width: 700px; }
-        .header {
-            background: linear-gradient(135deg, #667eea, #5a4fcf);
-            color: #fff;
-            border-radius: 8px;
-            padding: 20px 22px;
-            margin-bottom: 22px;
-        }
-        .header .icone { font-size: 30px; line-height: 1; margin-bottom: 6px; }
-        .header h1 { font-size: 21px; font-weight: 600; margin: 0 0 3px; }
-        .header .subtitulo { font-size: 13px; opacity: 0.92; }
-        .header .meta {
-            margin-top: 12px;
-            padding-top: 10px;
-            border-top: 1px solid rgba(255,255,255,0.35);
-            display: flex;
-            flex-wrap: wrap;
-            gap: 6px 22px;
-            font-size: 11px;
-            opacity: 0.95;
-        }
-        .section {
-            background: #fff;
-            border: 1px solid #e4e4f0;
-            border-radius: 8px;
-            padding: 16px 18px;
-            margin-bottom: 18px;
-            page-break-inside: avoid;
-        }
-        .section h2 {
-            font-size: 14px;
-            color: #4c46b6;
-            margin-bottom: 12px;
-            padding-bottom: 8px;
-            border-bottom: 1px solid #eceefb;
-        }
-        .info-table { width: 100%; }
-        .info-row {
-            display: flex;
-            page-break-inside: avoid;
-            border-bottom: 1px solid #eceefb;
-        }
-        .info-row:nth-child(even) { background: #f7f7fc; }
-        .info-row .info-label {
-            width: 34%;
-            flex-shrink: 0;
-            text-align: left;
-            padding: 7px 10px;
-            font-size: 11.5px;
-            font-weight: 600;
-            color: #52509a;
-        }
-        .info-row .info-value {
-            flex: 1;
-            padding: 7px 10px;
-            font-size: 11.5px;
-            color: #333;
-            word-break: break-word;
-        }
-        .fotos-grid {
-            display: flex;
-            flex-wrap: wrap;
-            gap: 12px;
-        }
-        .foto-container {
-            background: #fff;
-            border: 1px solid #e4e4f0;
-            border-radius: 8px;
-            padding: 8px;
-            max-width: 260px;
-            page-break-inside: avoid;
-        }
-        .foto-container .badge {
-            display: inline-block;
-            background: #667eea;
-            color: #fff;
-            font-size: 10px;
-            font-weight: 600;
-            padding: 2px 8px;
-            border-radius: 10px;
-            margin-bottom: 8px;
-        }
-        .foto-container img {
-            display: block;
-            height: 150px;
-            width: auto;
-            max-width: 260px;
-            min-width: 90px;
-            object-fit: cover;
-            background: #f4f4fa;
-            border-radius: 5px;
-            margin-bottom: 6px;
-        }
-        .foto-sem-preview {
-            width: 150px;
-            height: 120px;
-            background: #f4f4fa;
-            border-radius: 5px;
-            margin-bottom: 6px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 32px;
-            color: #c5c5e0;
-        }
-        .foto-container .legenda { font-size: 10.5px; color: #777; word-break: break-word; max-width: 260px; }
-        .link-arquivo {
-            display: inline-block;
-            color: #4c46b6;
-            font-size: 10.5px;
-            text-decoration: none;
-            font-weight: 600;
-        }
-        .link-indisponivel {
-            display: inline-block;
-            color: #aaa;
-            font-size: 10.5px;
-            font-style: italic;
-        }
-        .info-value.nao-respondido { color: #aaa; font-style: italic; }
-        .grupo-lista { width: 100%; }
-        .grupo-item {
-            padding: 8px 10px;
-            page-break-inside: avoid;
-            border-bottom: 1px solid #eceefb;
-        }
-        .grupo-item:nth-child(even) { background: #f7f7fc; }
-        .grupo-header {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            gap: 10px;
-        }
-        .grupo-titulo { font-size: 11.5px; font-weight: 600; color: #52509a; }
-        .grupo-badge {
-            font-size: 10px;
-            font-weight: 600;
-            padding: 2px 9px;
-            border-radius: 10px;
-            white-space: nowrap;
-        }
-        .grupo-badge-sim { background: #e3f3e6; color: #21793d; }
-        .grupo-badge-nao { background: #f0f0f0; color: #777; }
-        .grupo-badge-vazio { background: #f0f0f0; color: #aaa; font-style: italic; }
-        .grupo-detalhes {
-            margin-top: 6px;
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
-            gap: 4px 16px;
-        }
-        .grupo-campo { font-size: 11px; color: #444; }
-        .grupo-campo strong { color: #52509a; font-weight: 600; }
-        .footer {
-            margin-top: 10px;
-            padding-top: 12px;
-            border-top: 1px solid #e4e4e4;
-            text-align: center;
-            font-size: 10px;
-            color: #999;
-        }
-    </style>
-</head>
-<body>
-    <div class="container">
-        <div class="header">
-            <div class="icone">${infoTipo.icone}</div>
-            <h1>${infoTipo.nome}${obj.nome ? ' — ' + obj.nome : ''}</h1>
-            <div class="subtitulo">Relatório de Inventário de Equipamento Cultural</div>
-            <div class="meta">
-                ${nomeMunicipio ? `<span>📍 Município: <strong>${nomeMunicipio}</strong></span>` : ''}
-                <span>🗓️ Data: <strong>${dia}/${mes}/${ano}</strong></span>
-                <span>🕐 Hora: <strong>${horas}:${minutos}:${segundos}</strong></span>
-            </div>
-        </div>
-
-        <div class="section">
-            <h2>📌 Dados do Equipamento</h2>
-            <div class="info-table">
-                <div class="info-row"><div class="info-label">Nome</div><div class="info-value">${obj.nome || 'N/A'}</div></div>
-        `;
-
-        // Adicionar campos avulsos (fora dos grupos Sim/Não) — vazios aparecem como "Não respondido"
-        Object.keys(obj).forEach(chave => {
-            if (['id', 'nome', 'fotos', 'documentos'].includes(chave)) return;
-            if (chavesAgrupadas.has(chave)) return; // já aparece dentro do grupo em "Itens e Equipamentos"
-
-            const nomeFormatado = formatarTituloCampo(chave);
-            const preenchido = obj[chave] !== undefined && obj[chave] !== null && obj[chave] !== '' && obj[chave] !== 'N/A';
-            const valorBruto = obj[chave] === 'true' ? 'Sim' : (obj[chave] === 'false' ? 'Não' : obj[chave]);
-            const valor = preenchido ? String(valorBruto) : 'Não respondido'; // SEM limite de comprimento
-
-            htmlRelatorio += `
-                <div class="info-row"><div class="info-label">${nomeFormatado}</div><div class="info-value${preenchido ? '' : ' nao-respondido'}">${valor}</div></div>
-            `;
-        });
-
-        htmlRelatorio += `
-            </div>
-        </div>
-        `;
-
-        // Adicionar itens e equipamentos agrupados, replicando os blocos do formulário
-        if (gruposFormulario.length > 0) {
-            htmlRelatorio += `
-                <div class="section">
-                    <h2>🎛️ Itens e Equipamentos</h2>
-                    <div class="grupo-lista">
-            `;
-
-            gruposFormulario.forEach(grupo => {
-                const classeBadge = grupo.afirmativo ? 'grupo-badge-sim' : (grupo.status === 'Não respondido' ? 'grupo-badge-vazio' : 'grupo-badge-nao');
-                htmlRelatorio += `
-                        <div class="grupo-item">
-                            <div class="grupo-header">
-                                <span class="grupo-titulo">${grupo.titulo}</span>
-                                <span class="grupo-badge ${classeBadge}">${grupo.status}</span>
-                            </div>
-                `;
-                if (grupo.afirmativo && grupo.subcampos.length > 0) {
-                    htmlRelatorio += `<div class="grupo-detalhes">`;
-                    grupo.subcampos.forEach(campo => {
-                        htmlRelatorio += `<div class="grupo-campo"><strong>${campo.label}:</strong> ${campo.valor}</div>`;
-                    });
-                    htmlRelatorio += `</div>`;
-                }
-                htmlRelatorio += `</div>`;
-            });
-
-            htmlRelatorio += `
-                    </div>
-                </div>
-            `;
-        }
-
-        // Adicionar fotos em miniatura, com link direto para a imagem completa no Drive
-        if (fotosEnviadas && fotosEnviadas.length > 0) {
-            htmlRelatorio += `
-                <div class="section">
-                    <h2>📷 Fotos (${fotosEnviadas.length})</h2>
-                    <div class="fotos-grid">
-            `;
-
-            fotosEnviadas.forEach((foto, index) => {
-                // A largura da miniatura é calculada a partir da proporção real do
-                // arquivo (largura/altura), mantendo a altura fixa — assim uma foto
-                // paisagem fica larga e uma foto retrato fica estreita, sem espaços em
-                // branco artificiais. Fotos muito antigas (salvas antes dessa versão)
-                // podem não ter a proporção guardada — nesse caso mostramos um espaço
-                // reservado com o link, em vez da miniatura.
-                let estiloLargura = '';
-                if (foto.largura && foto.altura) {
-                    const alturaFixa = 150;
-                    const larguraCalculada = Math.round(alturaFixa * (foto.largura / foto.altura));
-                    const larguraFinal = Math.min(Math.max(larguraCalculada, 90), 260);
-                    estiloLargura = ` style="width:${larguraFinal}px;"`;
-                }
-                const miniatura = foto.base64
-                    ? `<img src="data:image/jpeg;base64,${foto.base64}"${estiloLargura} />`
-                    : `<div class="foto-sem-preview">📷</div>`;
-                htmlRelatorio += `
-                        <div class="foto-container">
-                            <span class="badge">Foto ${index + 1}</span>
-                            ${miniatura}
-                            <p class="legenda">${foto.descricao || foto.nome}</p>
-                            ${foto.link
-                                ? `<a class="link-arquivo" href="${foto.link}">🔗 Ver imagem completa</a>`
-                                : `<span class="link-indisponivel">Link indisponível</span>`}
-                        </div>
-                `;
-            });
-
-            htmlRelatorio += `
-                    </div>
-                </div>
-            `;
-        }
-
-        // Adicionar lista de documentos PDF anexados, com link direto para download no Drive
-        if (documentosEnviados && documentosEnviados.length > 0) {
-            htmlRelatorio += `
-                <div class="section">
-                    <h2>📄 Documentos Anexados (${documentosEnviados.length})</h2>
-                    <div class="info-table">
-            `;
-
-            documentosEnviados.forEach((doc) => {
-                htmlRelatorio += `
-                        <div class="info-row">
-                            <div class="info-label">${doc.descricao || doc.nome}</div>
-                            <div class="info-value">${doc.link
-                                ? `<a class="link-arquivo" href="${doc.link}">⬇️ Baixar do Google Drive</a>`
-                                : `<span class="link-indisponivel">Link indisponível</span>`}</div>
-                        </div>
-                `;
-            });
-
-            htmlRelatorio += `
-                    </div>
-                </div>
-            `;
-        }
-
-        htmlRelatorio += `
-            <div class="footer">
-                <p>Sistema de Inventário de Equipamentos Culturais — Relatório gerado automaticamente</p>
-            </div>
-        </div>
-    </body>
-</html>
-        `;
-
-        // Gerar PDF usando html2pdf, formatado para folha A4 com margens confortáveis
-        const element = document.createElement('div');
-        element.innerHTML = htmlRelatorio;
-
-        // O html2canvas usa por padrão o tamanho da janela do navegador para seu cálculo
-        // interno de captura. Se o relatório for mais alto que a janela do usuário (comum
-        // em notebooks), o final do conteúdo (documentos, últimas fotos) fica de fora do
-        // PDF. Por isso medimos a altura/largura reais do conteúdo (usando uma cópia
-        // separada, sem alterar o elemento original) e informamos ao html2canvas via
-        // windowWidth/windowHeight.
-        const medidor = document.createElement('div');
-        medidor.style.cssText = 'position:absolute; left:-99999px; top:0;';
-        medidor.appendChild(element.cloneNode(true));
-        document.body.appendChild(medidor);
-        const imagensParaEsperar = Array.from(medidor.querySelectorAll('img'));
-        await Promise.all(imagensParaEsperar.map((img) => img.complete
-            ? Promise.resolve()
-            : new Promise((res) => { img.onload = res; img.onerror = res; })));
-        await new Promise((res) => requestAnimationFrame(() => requestAnimationFrame(res)));
-        const alturaConteudo = medidor.scrollHeight + 100; // margem de segurança
-        const larguraConteudo = medidor.scrollWidth;
-        document.body.removeChild(medidor);
-
-        const opt = {
-            margin: [14, 12, 18, 12], // topo, esquerda, baixo, direita (mm)
-            filename: nomePDF,
-            image: { type: 'jpeg', quality: 0.95 },
-            html2canvas: {
-                scale: 2,
-                logging: false,
-                useCORS: true,
-                windowWidth: larguraConteudo,
-                windowHeight: alturaConteudo,
-                scrollX: 0,
-                scrollY: 0,
-                x: 0,
-                y: 0
-            },
-            jsPDF: { orientation: 'portrait', unit: 'mm', format: 'a4', compress: true },
-            pagebreak: { mode: ['css', 'avoid-all'], avoid: ['.foto-container', '.info-row', '.grupo-item'] }
-        };
-
-        // Gerar PDF
-        return new Promise((resolve) => {
-            html2pdf().set(opt).from(element).toPdf().get('pdf').then((pdf) => {
-                // Adicionar numeração de página no rodapé de cada folha
-                const totalPaginas = pdf.internal.getNumberOfPages();
-                const largura = pdf.internal.pageSize.getWidth();
-                const altura = pdf.internal.pageSize.getHeight();
-                for (let i = 1; i <= totalPaginas; i++) {
-                    pdf.setPage(i);
-                    pdf.setFontSize(8);
-                    pdf.setTextColor(150);
-                    pdf.text(`Página ${i} de ${totalPaginas}`, largura - 12, altura - 8, { align: 'right' });
-                }
-
-                console.log('✅ PDF gerado com sucesso');
-
-                // Baixa o PDF direto no navegador do usuário, além de (ou em vez de) enviar
-                // ao Drive — usado pelo botão "Baixar Relatório" nos formulários.
-                if (baixar) {
-                    pdf.save(nomePDF);
-                }
-
-                if (!enviarDrive) {
-                    resolve({ sucesso: true, apenasDownload: true });
-                    return;
-                }
-
-                // Converter PDF para base64 e enviar ao Google Drive
-                const pdfBase64 = pdf.output('dataurlstring').split(',')[1];
-                uploadPDF(nomePDF, pdfBase64, subpastaId).then(resultado => {
-                    console.log('📤 PDF enviado para Google Drive:', nomePDF);
-                    resolve(resultado);
-                });
-            }).catch(err => {
-                console.error('❌ Erro ao gerar PDF:', err);
-                resolve({ sucesso: false, erro: err.message });
-            });
-        });
-    } catch (erro) {
-        console.error('❌ Erro em gerarRelatorioPDF:', erro.message);
-        return { sucesso: false, erro: erro.message };
-    }
-}
-
-// Upload do PDF para Google Drive
-async function uploadPDF(nomeArquivo, conteudoBase64, subpastaId) {
-    try {
-        console.log(`📤 uploadPDF: ${nomeArquivo}`);
-        const response = await fetch(`${SERVIDOR_URL}/api/uploadGoogleDrive`, {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-                'Accept': 'application/json'
-            },
-            body: JSON.stringify({
-                acao: 'upload-documento',
-                nomeArquivo: nomeArquivo,
-                conteudoBase64: conteudoBase64,
-                pastaId: subpastaId
-            }),
-            mode: 'cors'
-        });
-        
-        const resultado = await response.json();
-        if (resultado.sucesso) {
-            console.log(`✅ PDF enviado: ${nomeArquivo}`);
-        } else {
-            console.error(`❌ Erro: ${resultado.erro}`);
-        }
-        return resultado;
-    } catch (erro) {
-        console.error('❌ Erro uploadPDF:', erro.message);
-        return { sucesso: false, erro: erro.message };
-    }
-}
-
-// Baixa localmente, no navegador, o mesmo relatório PDF gerado ao salvar (mesma
-// formatação, mesma função geradora), refletindo o estado atual do formulário: campos
-// preenchidos agora + fotos/documentos já salvos anteriormente + fotos/documentos ainda
-// pendentes de envio nesta sessão — sem precisar salvar antes para poder baixar.
-async function baixarRelatorioAtual(tipo) {
-    const nomeEl = document.getElementById(tipo + '-nome');
-    const nome = nomeEl ? nomeEl.value.trim() : '';
-    if (!nome) { showMsg('⚠️ Preencha o nome antes de baixar o relatório!'); return; }
-
-    let obj = { id: equipamentoEmEdicao.tipo === tipo ? equipamentoEmEdicao.id : Date.now(), nome: nome };
-    document.querySelectorAll('#' + tipo + ' input, #' + tipo + ' textarea, #' + tipo + ' select').forEach(el => {
-        if (el.id && !el.id.includes('foto') && !el.id.includes('doc') && !el.id.includes('links')) {
-            obj[el.id.replace(tipo + '-', '')] = el.type === 'checkbox' ? (el.checked ? 'true' : '') : el.value;
-        }
-    });
-
-    const todasFotos = [
-        ...(fotosExistentes[tipo] || []),
-        ...(fotosTemporarias[tipo] || []).map(f => ({ descricao: f.descricao, nome: f.nome, base64: f.thumbBase64, largura: f.largura, altura: f.altura, link: null }))
-    ];
-    const todosDocumentos = [
-        ...(documentosExistentes[tipo] || []),
-        ...(documentosTemporarios[tipo] || []).map(d => ({ descricao: d.descricao, nome: d.nome, link: null }))
-    ];
-
-    showMsg('⏳ Gerando relatório para download...');
-    await gerarRelatorioPDF(tipo, obj, null, todasFotos, todosDocumentos, { baixar: true, enviarDrive: false });
-    showMsg('✓ Relatório baixado!');
 }
 
 // Salvar Equipamento V3 (com subpasta + uploads)
 async function salvarEquipamentoV3(tipo, obj) {
-    console.log('🔍 salvarEquipamentoV3 chamada:', tipo, obj.nome);
+    if (!municipioAtual || !pastasMunicipio[municipioAtual]) return;
     
-    // Se municipioAtual está vazio, tentar recuperar do localStorage
-    if (!municipioAtual) {
-        municipioAtual = localStorage.getItem('municipioAtual');
-        console.log('📝 municipioAtual recuperado do localStorage:', municipioAtual);
-    }
-    
-    console.log('municipioAtual:', municipioAtual);
-    console.log('pastasMunicipio:', pastasMunicipio);
-
-    // O ID da pasta do MUNICÍPIO no Drive é guardado tanto no mapa local "pastasMunicipio"
-    // (só existe no aparelho que criou o município) quanto no próprio município
-    // (municipios[chave].pastaId, que viaja pelo Firestore). Um aparelho que só RECEBEU
-    // esse município via sincronização em tempo real nunca populou o mapa local — por
-    // isso priorizamos o valor sincronizado, com o mapa local como respaldo/legado.
-    const municipioPastaId = (municipios[municipioAtual] && municipios[municipioAtual].pastaId) || pastasMunicipio[municipioAtual];
-    if (municipioPastaId && pastasMunicipio[municipioAtual] !== municipioPastaId) {
-        pastasMunicipio[municipioAtual] = municipioPastaId;
-        localStorage.setItem('pastasMunicipio', JSON.stringify(pastasMunicipio));
-    }
-
-    if (!municipioAtual || !municipioPastaId) {
-        console.error('❌ ERRO: municipioAtual ou pasta não existem!');
-        console.log('municipioAtual:', municipioAtual, 'existe?', !!municipioAtual);
-        console.log('municipioPastaId:', municipioPastaId);
-        return;
-    }
-
     try {
         const chaveSubpasta = `${municipioAtual}_${tipo}_${obj.id}`;
-        console.log('📝 chaveSubpasta:', chaveSubpasta);
         let subpastasLocal = JSON.parse(localStorage.getItem('subpastasEquipamentos') || '{}');
-        // O id da pasta é guardado tanto no próprio equipamento (obj.pastaId, viaja com os
-        // dados) quanto num mapa separado em localStorage (legado) — usamos o que existir,
-        // priorizando o do próprio equipamento por ser mais confiável.
-        let subpastaId = obj.pastaId || subpastasLocal[chaveSubpasta];
-        console.log('subpastaId encontrada:', subpastaId);
-
+        let subpastaId = subpastasLocal[chaveSubpasta];
+        
         // Criar subpasta se não existir
         if (!subpastaId) {
-            console.log('📁 Criando subpasta...');
-            subpastaId = await criarSubpastaEquipamento(tipo, obj.nome, municipioPastaId);
+            subpastaId = await criarSubpastaEquipamento(obj.nome, pastasMunicipio[municipioAtual]);
             if (subpastaId) {
-                console.log('✅ Subpasta criada:', subpastaId);
+                subpastasLocal[chaveSubpasta] = subpastaId;
+                localStorage.setItem('subpastasEquipamentos', JSON.stringify(subpastasLocal));
             }
         }
+        
         if (subpastaId) {
-            // Persistir no próprio equipamento, para não depender só do mapa em
-            // localStorage (que pode ficar desatualizado ao limpar o navegador, trocar
-            // de dispositivo, etc.) — isso é o que a exclusão usa para achar a pasta certa.
-            obj.pastaId = subpastaId;
-            subpastasLocal[chaveSubpasta] = subpastaId;
-            localStorage.setItem('subpastasEquipamentos', JSON.stringify(subpastasLocal));
-
-            // Upload de fotos (guarda o link do Drive de cada uma para usar no relatório)
-            let fotosEnviadas = [];
+            // Upload de fotos
             if (fotosTemporarias[tipo] && fotosTemporarias[tipo].length > 0) {
-                console.log('📷 Começando upload de', fotosTemporarias[tipo].length, 'fotos');
                 for (const foto of fotosTemporarias[tipo]) {
-                    console.log('📤 Uploadando foto:', foto.descricao);
-                    const resultadoUpload = await uploadFoto(`${foto.descricao.replace(/\s+/g, '_')}_${Date.now()}.jpg`, foto.base64, subpastaId);
-                    fotosEnviadas.push({
-                        descricao: foto.descricao,
-                        nome: foto.nome,
-                        base64: foto.thumbBase64, // miniatura reduzida — guardada e usada no relatório
-                        largura: foto.largura,
-                        altura: foto.altura,
-                        link: (resultadoUpload && resultadoUpload.sucesso) ? resultadoUpload.link : null
-                    });
+                    await uploadFoto(`${foto.descricao.replace(/\s+/g, '_')}_${Date.now()}.jpg`, foto.base64, subpastaId);
                 }
                 fotosTemporarias[tipo] = [];
-            } else {
-                console.log('ℹ️ Nenhuma foto para upload');
             }
-
-            // Upload de documentos (guarda o link do Drive de cada um para usar no relatório)
-            let documentosEnviados = [];
+            
+            // Upload de documentos
             if (documentosTemporarios[tipo] && documentosTemporarios[tipo].length > 0) {
-                console.log('📄 Começando upload de', documentosTemporarios[tipo].length, 'documentos');
                 for (const doc of documentosTemporarios[tipo]) {
-                    console.log('📤 Uploadando doc:', doc.descricao);
-                    const resultadoUpload = await uploadDocumento(`${doc.descricao.replace(/\s+/g, '_')}_${Date.now()}.pdf`, doc.base64, subpastaId);
-                    documentosEnviados.push({
-                        descricao: doc.descricao,
-                        nome: doc.nome,
-                        link: (resultadoUpload && resultadoUpload.sucesso) ? resultadoUpload.link : null
-                    });
+                    await uploadDocumento(`${doc.descricao.replace(/\s+/g, '_')}_${Date.now()}.pdf`, doc.base64, subpastaId);
                 }
                 documentosTemporarios[tipo] = [];
-            } else {
-                console.log('ℹ️ Nenhum documento para upload');
             }
-
-            // Mesclar com fotos/documentos de salvamentos anteriores (já no Drive), para
-            // que o relatório e as próximas edições continuem enxergando tudo, não só o
-            // que foi anexado agora.
-            const todasFotos = [...(fotosExistentes[tipo] || []), ...fotosEnviadas];
-            const todosDocumentos = [...(documentosExistentes[tipo] || []), ...documentosEnviados];
-
-            // Reobtém a referência ATUAL do equipamento na árvore de dados, em vez de
-            // gravar direto em "obj". Entre o início do upload (que pode levar vários
-            // segundos) e este ponto, outro usuário pode ter salvo algo nesse meio-tempo —
-            // o listener em tempo real reconstrói "municipios"/"dados" a partir do
-            // Firestore quando isso acontece, e "obj" ficaria órfão (fora da árvore atual).
-            // Gravar nele faria a foto/documento sumir silenciosamente, mesmo já enviada
-            // com sucesso ao Drive.
-            const listaAtual = municipios[municipioAtual] && municipios[municipioAtual].equipamentos[tipo];
-            let objAtual = listaAtual ? listaAtual.find(e => e.id === obj.id) : null;
-            if (!objAtual) {
-                console.warn('⚠️ Equipamento não encontrado na árvore atual ao finalizar — reinserindo');
-                objAtual = obj;
-                if (listaAtual) listaAtual.push(objAtual);
-            }
-
-            // Persistir no próprio equipamento (miniatura reduzida, não a foto original em
-            // resolução cheia, para não inchar o localStorage)
-            objAtual.pastaId = subpastaId;
-            objAtual.fotos = todasFotos.map(f => ({ descricao: f.descricao, nome: f.nome, link: f.link, base64: f.base64, largura: f.largura, altura: f.altura }));
-            objAtual.documentos = todosDocumentos.map(d => ({ descricao: d.descricao, nome: d.nome, link: d.link }));
-            saveData();
-
-            fotosExistentes[tipo] = [];
-            documentosExistentes[tipo] = [];
-
-            // ✅ GERAR RELATÓRIO PDF (com todas as fotos/documentos, antigos e novos)
-            console.log('📄 Gerando relatório PDF...');
-            await gerarRelatorioPDF(tipo, objAtual, subpastaId, todasFotos, todosDocumentos);
-        } else {
-            console.error('❌ Não conseguiu criar ou recuperar subpastaId');
         }
     } catch (erro) {
-        console.error('❌ Erro em salvarEquipamentoV3:', erro);
+        console.error('Erro em salvarEquipamentoV3:', erro);
     }
 }
 
@@ -5565,14 +4348,7 @@ async function salvarEquipamentoV3(tipo, obj) {
 function carregarPastasMunicipio() {
     const pastas = localStorage.getItem('pastasMunicipio');
     if (pastas) {
-        const pastasCarregadas = JSON.parse(pastas);
-        // ✅ Normalizar todas as chaves para minúsculas
-        pastasMunicipio = {};
-        for (const [chave, pastaId] of Object.entries(pastasCarregadas)) {
-            const chaveNormalizada = chave.toLowerCase().trim();
-            pastasMunicipio[chaveNormalizada] = pastaId;
-        }
-        console.log('✅ Pastas carregadas e normalizadas:', pastasMunicipio);
+        pastasMunicipio = JSON.parse(pastas);
     }
 }
 
@@ -5604,16 +4380,13 @@ function saveMunicipio() {
         telefone: document.getElementById('municipio-telefone').value,
         email: document.getElementById('municipio-email').value,
         whatsapp: document.getElementById('municipio-whatsapp').value,
-        site: document.getElementById('municipio-site').value,
         data: document.getElementById('municipio-data').value,
         obs: document.getElementById('municipio-obs').value,
-        equipamentos: municipios[chave]?.equipamentos || {}, // Preservar equipamentos existentes
-        pastaId: municipios[chave]?.pastaId // Preservar o id da pasta no Drive entre edições
+        equipamentos: municipios[chave]?.equipamentos || {} // Preservar equipamentos existentes
     };
     
     // Selecionar este município como atual
     municipioAtual = chave;
-    localStorage.setItem('municipioAtual', chave); // ✅ Salvar no localStorage
     dados = municipios[chave].equipamentos;
     
     // Salvar em localStorage
@@ -5654,12 +4427,6 @@ function saveMunicipio() {
         mostrarAbasEquipamentos(); // MOSTRAR ABAS DE EQUIPAMENTOS
         ocultarFormularioMunicipio(); // OCULTAR FORMULÁRIO
         showTab('menu');
-        // ✅ ATUALIZAR INTERFACE APÓS CRIAR MUNICÍPIO
-        setTimeout(() => {
-            updateLists();
-            atualizarDropdownMunicipios();
-            console.log('✅ Interface atualizada após novo município');
-        }, 500);
     }, 1000);
 }
 
@@ -5682,7 +4449,6 @@ function loadMunicipio() {
         document.getElementById('municipio-telefone').value = m.telefone || '';
         document.getElementById('municipio-email').value = m.email || '';
         document.getElementById('municipio-whatsapp').value = m.whatsapp || '';
-        document.getElementById('municipio-site').value = m.site || '';
         document.getElementById('municipio-data').value = m.data || '';
         document.getElementById('municipio-obs').value = m.obs || '';
     } else {
@@ -5697,7 +4463,6 @@ function loadMunicipio() {
             document.getElementById('municipio-telefone').value = municipioData.telefone || '';
             document.getElementById('municipio-email').value = municipioData.email || '';
             document.getElementById('municipio-whatsapp').value = municipioData.whatsapp || '';
-            document.getElementById('municipio-site').value = municipioData.site || '';
             document.getElementById('municipio-data').value = municipioData.data || '';
             document.getElementById('municipio-obs').value = municipioData.obs || '';
         }
@@ -5737,7 +4502,6 @@ function carregarMunicipio() {
     const chave = select.value;
     if (chave && municipios[chave]) {
         municipioAtual = chave;
-        localStorage.setItem('municipioAtual', chave); // ✅ Salvar no localStorage
         carregarDadosMunicipio();
         loadMunicipio(); // Carregar dados na tela
         atualizarResumoPrincipal();
@@ -5766,11 +4530,19 @@ function toggleCampos(id) {
     }
 }
 
-// Chamada uma única vez, logo após a primeira sincronização com o Firestore chegar
-// (ver iniciarSincronizacaoMunicipios) — nesse ponto "municipios" já está populado
-// com os dados compartilhados vindos do servidor, não mais do localStorage.
 function loadData() {
-    // Compatibilidade com dados antigos (espacos), de versões anteriores ao Firestore
+    // Carregar estrutura de municípios
+    const s = localStorage.getItem('municipios');
+    if (s) {
+        try {
+            municipios = JSON.parse(s);
+        } catch(e) {
+            console.warn('Erro ao carregar municipios:', e);
+            municipios = {};
+        }
+    }
+    
+    // Compatibilidade com dados antigos (espacos)
     const old = localStorage.getItem('espacos');
     if (old && Object.keys(municipios).length === 0) {
         console.warn('Dados antigos detectados. Migrando...');
@@ -5790,43 +4562,26 @@ function loadData() {
         localStorage.removeItem('espacos');
         saveData();
     }
-
+    
     // Se houver municípios, selecionar o primeiro
     const chaves = Object.keys(municipios);
     if (chaves.length > 0) {
         municipioAtual = chaves[0];
-        localStorage.setItem('municipioAtual', municipioAtual); // ✅ Salvar no localStorage
         carregarDadosMunicipio();
-        loadMunicipio();
         mostrarAbasEquipamentos(); // MOSTRAR ABAS
     } else {
         ocultarAbasEquipamentos(); // OCULTAR ABAS
     }
-
+    
     // Atualizar UI
     atualizarDropdownMunicipios();
     atualizarResumoPrincipal();
     updateLists();
 }
 
-// Salva a estrutura completa de municípios: no localStorage (cache local, usado como
-// fallback caso a conexão caia) e no Firestore (fonte compartilhada — é isso que faz
-// outros aparelhos/usuários verem o que foi preenchido aqui).
 function saveData() {
-    localStorage.setItem(modoTeste ? 'municipios_teste' : 'municipios', JSON.stringify(municipios));
-    sincronizarMunicipiosParaFirestore();
-}
-
-// Salva só no localStorage, sem sincronizar com o Firestore. Usada nos passos
-// intermediários de salvarTeatro()/saveFormAuditorio()/etc — logo depois de inserir o
-// equipamento em "dados" mas ANTES do upload de fotos/documentos terminar (salvarEquipamentoV3
-// ainda vai preencher obj.fotos/obj.documentos). Se essa etapa intermediária sincronizasse
-// com o Firestore, o listener em tempo real (iniciarSincronizacaoMunicipios) reagiria à
-// própria escrita e substituiria "municipios"/"dados" por uma cópia reconstruída a partir do
-// servidor SEM fotos/documentos ainda — desconectando a referência "obj" da árvore antes dela
-// ser preenchida, e fazendo as fotos/documentos sumirem do relatório e do banco.
-function salvarLocalmente() {
-    localStorage.setItem(modoTeste ? 'municipios_teste' : 'municipios', JSON.stringify(municipios));
+    // Salvar estrutura completa de municípios
+    localStorage.setItem('municipios', JSON.stringify(municipios));
 }
 
 function mostrarAbasEquipamentos() {
@@ -5893,60 +4648,71 @@ function showTab(t) {
 }
 
 function startForm(tipo) {
-    // ✅ CORREÇÃO MÍNIMA: Resetar para novo equipamento (não edição)
-    equipamentoEmEdicao = { tipo: null, id: null };
-
-    // ✅ CORREÇÃO MÍNIMA: Limpar campos do formulário anterior
-    document.querySelectorAll('#' + tipo + ' input, #' + tipo + ' textarea, #' + tipo + ' select').forEach(el => {
-        if (el.type === 'checkbox' || el.type === 'radio') {
-            el.checked = false;
-        } else {
-            el.value = '';
-        }
-    });
-
-    // Novo equipamento: não há fotos/documentos de edições anteriores
-    fotosTemporarias[tipo] = [];
-    documentosTemporarios[tipo] = [];
-    fotosExistentes[tipo] = [];
-    documentosExistentes[tipo] = [];
-    atualizarListaFotos(tipo);
-    atualizarListaDocumentos(tipo);
-
     showTab(tipo);
 }
 
-async function saveFormTeatro() {
+function saveFormTeatro() {
     const n = document.getElementById('teatro-nome').value;
     if (!n) { showMsg('⚠️ Preencha o nome!'); return; }
     if (!dados.teatro) dados.teatro = [];
-
+    
     // Se está editando, usar ID existente; senão criar novo
     let obj = { id: equipamentoEmEdicao.tipo === 'teatro' ? equipamentoEmEdicao.id : Date.now(), nome: n };
     document.querySelectorAll('#teatro input, #teatro textarea, #teatro select').forEach(el => {
-        if (el.id && !el.id.includes('foto') && !el.id.includes('doc') && !el.id.includes('links')) {
-            obj[el.id.replace('teatro-', '')] = el.type === 'checkbox' ? (el.checked ? 'true' : '') : el.value;
+        if (el.id && !el.id.includes('foto') && !el.id.includes('links')) {
+            obj[el.id.replace('teatro-', '')] = el.value;
         }
     });
-
-    await salvarTeatro(obj);
+    
+    // Adicionar links de documentos
+    const links = document.getElementById('teatro-links').value.trim();
+    if (links) {
+        obj.links = links.split('\n').filter(l => l.trim());
+    }
+    
+    // Fazer upload de foto se selecionada
+    const fotoInput = document.getElementById('teatro-foto-principal');
+    if (fotoInput && fotoInput.files.length > 0) {
+        const arquivo = fotoInput.files[0];
+        const nomeArquivo = `${municipios[municipioAtual].nome}_Teatro_${n}_${Date.now()}.jpg`;
+        
+        showMsg('⏳ Enviando foto...');
+        
+        uploadFotoParaGoogleDrive(arquivo, nomeArquivo, 'teatro')
+            .then(link => {
+                if (link) {
+                    obj.foto = link;
+                    showMsg('✅ Foto enviada com sucesso!');
+                }
+                salvarTeatro(obj);
+            })
+            .catch(erro => {
+                showMsg('⚠️ Foto não foi enviada, mas equipamento foi salvo');
+                salvarTeatro(obj);
+            });
+    } else {
+        salvarTeatro(obj);
+    }
 }
 
-async function salvarTeatro(obj) {
+function salvarTeatro(obj) {
     // Se está editando, atualizar; senão adicionar novo
     if (equipamentoEmEdicao.tipo === 'teatro' && equipamentoEmEdicao.id) {
         const indice = dados.teatro.findIndex(e => e.id === equipamentoEmEdicao.id);
         if (indice >= 0) {
             dados.teatro[indice] = obj;
+            showMsg('✓ Teatro atualizado com sucesso!');
         } else {
             dados.teatro.push(obj);
+            showMsg('✓ Teatro Salvo!');
         }
         equipamentoEmEdicao = { tipo: null, id: null };
     } else {
         dados.teatro.push(obj);
+        showMsg('✓ Teatro Salvo!');
     }
-
-    salvarLocalmente();
+    
+    saveData();
     updateLists();
     document.querySelectorAll('#teatro input, #teatro textarea').forEach(el => el.value = '');
     document.querySelectorAll('#teatro input[type="checkbox"]').forEach(el => el.checked = false);
@@ -5954,42 +4720,39 @@ async function salvarTeatro(obj) {
         d.classList.add('campos-desabilitados');
         d.querySelectorAll('input, select').forEach(e => e.disabled = true);
     });
-    // V3.0: Salvar com subpasta + fotos + documentos — aguarda terminar antes de liberar
-    // a navegação, para não permitir reabrir o mesmo equipamento com dados incompletos
-    // (fotos/documentos ainda sendo enviados) e sobrescrever o que já foi salvo.
-    showMsg('⏳ Salvando e enviando fotos/documentos...');
-    await salvarEquipamentoV3('teatro', obj);
-    showMsg('✓ Teatro salvo com sucesso!');
+    // V3.0: Salvar com subpasta + fotos + documentos
+    salvarEquipamentoV3('teatro', obj);
     showTab('menu');
 }
 
-async function saveFormAuditorio() {
+function saveFormAuditorio() {
     const n = document.getElementById('auditorio-nome').value;
     if (!n) { showMsg('⚠️ Preencha o nome!'); return; }
     if (!dados.auditorio) dados.auditorio = [];
-
+    
     // Se está editando, usar ID existente; senão criar novo
     let obj = { id: equipamentoEmEdicao.tipo === 'auditorio' ? equipamentoEmEdicao.id : Date.now(), nome: n };
     document.querySelectorAll('#auditorio input, #auditorio textarea, #auditorio select').forEach(el => {
-        if (el.id && !el.id.includes('foto') && !el.id.includes('doc') && !el.id.includes('links')) {
-            obj[el.id.replace('auditorio-', '')] = el.type === 'checkbox' ? (el.checked ? 'true' : '') : el.value;
-        }
+        if (el.id) obj[el.id.replace('auditorio-', '')] = el.value;
     });
-
+    
     // Se está editando, atualizar; senão adicionar novo
     if (equipamentoEmEdicao.tipo === 'auditorio' && equipamentoEmEdicao.id) {
         const indice = dados.auditorio.findIndex(e => e.id === equipamentoEmEdicao.id);
         if (indice >= 0) {
             dados.auditorio[indice] = obj;
+            showMsg('✓ Auditório atualizado com sucesso!');
         } else {
             dados.auditorio.push(obj);
+            showMsg('✓ Auditório Salvo!');
         }
         equipamentoEmEdicao = { tipo: null, id: null };
     } else {
         dados.auditorio.push(obj);
+        showMsg('✓ Auditório Salvo!');
     }
-
-    salvarLocalmente();
+    
+    saveData();
     updateLists();
     document.querySelectorAll('#auditorio input, #auditorio textarea').forEach(el => el.value = '');
     document.querySelectorAll('#auditorio input[type="checkbox"]').forEach(el => el.checked = false);
@@ -5997,119 +4760,99 @@ async function saveFormAuditorio() {
         d.classList.add('campos-desabilitados');
         d.querySelectorAll('input, select').forEach(e => e.disabled = true);
     });
-    // V3.0: Salvar com subpasta + fotos + documentos — aguarda terminar antes de liberar
-    // a navegação (evita reabrir o mesmo equipamento com o upload ainda em andamento).
-    showMsg('⏳ Salvando e enviando fotos/documentos...');
-    await salvarEquipamentoV3('auditorio', obj);
-    showMsg('✓ Auditório salvo com sucesso!');
+    // V3.0: Salvar com subpasta + fotos + documentos
+    salvarEquipamentoV3('auditorio', obj);
     showTab('menu');
 }
 
-async function saveFormCasaCultura() {
+function saveFormCasaCultura() {
     const n = document.getElementById('casacultura-nome').value;
     if (!n) { showMsg('⚠️ Preencha o nome!'); return; }
     if (!dados.casacultura) dados.casacultura = [];
-
+    
     // Se está editando, usar ID existente; senão criar novo
     let obj = { id: equipamentoEmEdicao.tipo === 'casacultura' ? equipamentoEmEdicao.id : Date.now(), nome: n };
     document.querySelectorAll('#casacultura input, #casacultura textarea, #casacultura select').forEach(el => {
-        if (el.id && !el.id.includes('foto') && !el.id.includes('doc') && !el.id.includes('links')) {
-            obj[el.id.replace('casacultura-', '')] = el.type === 'checkbox' ? (el.checked ? 'true' : '') : el.value;
-        }
+        if (el.id) obj[el.id.replace('casacultura-', '')] = el.value;
     });
-
-    if (equipamentoEmEdicao.tipo === 'casacultura' && equipamentoEmEdicao.id) {
-        const indice = dados.casacultura.findIndex(e => e.id === equipamentoEmEdicao.id);
-        if (indice >= 0) {
-            dados.casacultura[indice] = obj;
-        } else {
-            dados.casacultura.push(obj);
-        }
-        equipamentoEmEdicao = { tipo: null, id: null };
-    } else {
-        dados.casacultura.push(obj);
-    }
-
-    salvarLocalmente();
+    dados.casacultura.push(obj);
+    saveData();
     updateLists();
+    showMsg('✓ Casa de Cultura Salva!');
     document.querySelectorAll('#casacultura input, #casacultura textarea').forEach(el => el.value = '');
     document.querySelectorAll('#casacultura input[type="checkbox"]').forEach(el => el.checked = false);
     document.querySelectorAll('[id^="cc-"][id$="-campos"]').forEach(d => {
         d.classList.add('campos-desabilitados');
         d.querySelectorAll('input, select').forEach(e => e.disabled = true);
     });
-    // V3.0: Salvar com subpasta + fotos + documentos — aguarda terminar antes de liberar
-    // a navegação (evita reabrir o mesmo equipamento com o upload ainda em andamento).
-    showMsg('⏳ Salvando e enviando fotos/documentos...');
-    await salvarEquipamentoV3('casacultura', obj);
-    showMsg('✓ Casa de Cultura salva com sucesso!');
+    // V3.0: Salvar com subpasta + fotos + documentos
+    salvarEquipamentoV3('casacultura', obj);
     showTab('menu');
 }
 
-async function saveForm(tipo) {
+function saveForm(tipo) {
     const n = document.getElementById(tipo + '-nome').value;
     if (!n) { showMsg('⚠️ Preencha o nome!'); return; }
     if (!dados[tipo]) dados[tipo] = [];
-
+    
     // Se está editando, usar ID existente; senão criar novo
     let obj = { id: equipamentoEmEdicao.tipo === tipo ? equipamentoEmEdicao.id : Date.now(), nome: n };
     document.querySelectorAll('#' + tipo + ' input, #' + tipo + ' textarea, #' + tipo + ' select').forEach(el => {
-        if (el.id && !el.id.includes('foto') && !el.id.includes('doc') && !el.id.includes('links')) {
-            obj[el.id.replace(tipo + '-', '')] = el.type === 'checkbox' ? (el.checked ? 'true' : '') : el.value;
-        }
+        if (el.id) obj[el.id.replace(tipo + '-', '')] = el.value;
     });
-
+    
     // Se está editando, atualizar; senão adicionar novo
     if (equipamentoEmEdicao.tipo === tipo && equipamentoEmEdicao.id) {
         const indice = dados[tipo].findIndex(e => e.id === equipamentoEmEdicao.id);
         if (indice >= 0) {
             dados[tipo][indice] = obj;
+            showMsg('✓ Equipamento atualizado com sucesso!');
         } else {
             dados[tipo].push(obj);
+            showMsg('✓ Salvo!');
         }
         equipamentoEmEdicao = { tipo: null, id: null };
     } else {
         dados[tipo].push(obj);
+        showMsg('✓ Salvo!');
     }
-
-    salvarLocalmente();
+    
+    saveData();
     updateLists();
     document.querySelectorAll('#' + tipo + ' input, #' + tipo + ' textarea').forEach(el => el.value = '');
-    // V3.0: Salvar com subpasta + fotos + documentos — aguarda terminar antes de liberar
-    // a navegação (evita reabrir o mesmo equipamento com o upload ainda em andamento).
-    showMsg('⏳ Salvando e enviando fotos/documentos...');
-    await salvarEquipamentoV3(tipo, obj);
-    showMsg('✓ Equipamento salvo com sucesso!');
+    // V3.0: Salvar com subpasta + fotos + documentos
+    salvarEquipamentoV3(tipo, obj);
     showTab('menu');
 }
 
-async function saveFormGenerico() {
+function saveFormGenerico() {
     const n = document.getElementById('generico-nome').value;
     if (!n) { showMsg('⚠️ Preencha o nome!'); return; }
     if (!dados.generico) dados.generico = [];
-
+    
     // Se está editando, usar ID existente; senão criar novo
     let obj = { id: equipamentoEmEdicao.tipo === 'generico' ? equipamentoEmEdicao.id : Date.now(), nome: n };
     document.querySelectorAll('#generico input, #generico textarea, #generico select').forEach(el => {
-        if (el.id && !el.id.includes('foto') && !el.id.includes('doc') && !el.id.includes('links')) {
-            obj[el.id.replace('generico-', '')] = el.type === 'checkbox' ? (el.checked ? 'true' : '') : el.value;
-        }
+        if (el.id) obj[el.id.replace('generico-', '')] = el.value;
     });
-
+    
     // Se está editando, atualizar; senão adicionar novo
     if (equipamentoEmEdicao.tipo === 'generico' && equipamentoEmEdicao.id) {
         const indice = dados.generico.findIndex(e => e.id === equipamentoEmEdicao.id);
         if (indice >= 0) {
             dados.generico[indice] = obj;
+            showMsg('✓ Espaço Genérico atualizado com sucesso!');
         } else {
             dados.generico.push(obj);
+            showMsg('✓ Espaço Genérico Salvo!');
         }
         equipamentoEmEdicao = { tipo: null, id: null };
     } else {
         dados.generico.push(obj);
+        showMsg('✓ Espaço Genérico Salvo!');
     }
-
-    salvarLocalmente();
+    
+    saveData();
     updateLists();
     document.querySelectorAll('#generico input, #generico textarea').forEach(el => el.value = '');
     document.querySelectorAll('#generico select').forEach(el => el.selectedIndex = 0);
@@ -6118,11 +4861,8 @@ async function saveFormGenerico() {
         d.classList.add('campos-desabilitados');
         d.querySelectorAll('input, select').forEach(e => e.disabled = true);
     });
-    // V3.0: Salvar com subpasta + fotos + documentos — aguarda terminar antes de liberar
-    // a navegação (evita reabrir o mesmo equipamento com o upload ainda em andamento).
-    showMsg('⏳ Salvando e enviando fotos/documentos...');
-    await salvarEquipamentoV3('generico', obj);
-    showMsg('✓ Espaço Genérico salvo com sucesso!');
+    // V3.0: Salvar com subpasta + fotos + documentos
+    salvarEquipamentoV3('generico', obj);
     showTab('menu');
 }
 
@@ -6150,14 +4890,7 @@ function updateLists() {
                 ev.preventDefault();
                 ev.stopPropagation();
                 console.log('Clicou em deletar:', t, e.id, e.nome);
-                // Recuperar pastaId da subpasta para deletar do Drive — prioriza o valor
-                // guardado no próprio equipamento (mais confiável) e cai para o mapa em
-                // localStorage (legado) se necessário
-                const chaveSubpasta = `${municipioAtual}_${t}_${e.id}`;
-                let subpastasLocal = JSON.parse(localStorage.getItem('subpastasEquipamentos') || '{}');
-                const pastaId = e.pastaId || subpastasLocal[chaveSubpasta];
-                console.log('🗑️ pastaId recuperada:', pastaId);
-                abrirModalConfirmar('equipamento', t, e.id, e.nome, pastaId);
+                abrirModalConfirmar('equipamento', t, e.id, e.nome);
             });
             
             // BOTÃO EDITAR
@@ -6195,63 +4928,38 @@ function editarEspaco(tipo, id) {
         return;
     }
     
-    // Encontrar equipamento - usando comparação correta de ID
-    const equipamento = municipios[municipioAtual].equipamentos[tipo].find(e => e.id == id);
+    // Encontrar equipamento
+    const equipamento = municipios[municipioAtual].equipamentos[tipo].find(e => e.id === id);
     if (!equipamento) {
-        console.error('❌ Equipamento não encontrado!', tipo, id);
-        console.log('📋 Equipamentos disponíveis:', municipios[municipioAtual].equipamentos[tipo]);
         showMsg('⚠️ Equipamento não encontrado');
         return;
     }
     
     // Marcar que estamos em modo edição
     equipamentoEmEdicao = { tipo: tipo, id: id };
-    console.log('✏️ Editando equipamento:', tipo, id, equipamento);
-    
-    // Limpar formulário antes de carregar
-    document.querySelectorAll('#' + tipo + ' input, #' + tipo + ' textarea, #' + tipo + ' select').forEach(el => {
-        if (el.type === 'checkbox' || el.type === 'radio') {
-            el.checked = false;
-        } else {
-            el.value = '';
-        }
-        el.disabled = false;
-    });
+    console.log('Editando equipamento:', tipo, id, equipamento);
     
     // Carregar todos os campos no formulário
     Object.keys(equipamento).forEach(chave => {
-        if (chave === 'id') return;
+        if (chave === 'id' || chave === 'nome') return;
         const fieldId = tipo + '-' + chave;
         const field = document.getElementById(fieldId);
         if (field) {
-            if (field.type === 'file') {
-                // Navegadores proíbem preencher um campo de arquivo por código (só
-                // aceitam ficar vazio) — pular aqui evita que a edição pare no meio
-                // caso o equipamento tenha sido salvo antes dessa proteção existir,
-                // com um valor de arquivo (ex: "C:\fakepath\...") gravado por engano.
-                return;
-            }
-            if (field.type === 'checkbox') {
-                field.checked = equipamento[chave] === true || equipamento[chave] === 'true';
-            } else {
-                field.value = equipamento[chave] || '';
-            }
+            field.value = equipamento[chave] || '';
             field.disabled = false;
         }
     });
     
-    // Carregar fotos/documentos já enviados em salvamentos anteriores (sem base64 —
-    // já estão no Drive) e limpar pendências de uma edição anterior não relacionada
-    fotosExistentes[tipo] = equipamento.fotos || [];
-    documentosExistentes[tipo] = equipamento.documentos || [];
-    fotosTemporarias[tipo] = [];
-    documentosTemporarios[tipo] = [];
-    atualizarListaFotos(tipo);
-    atualizarListaDocumentos(tipo);
-
+    // Carregar nome
+    const nomeField = document.getElementById(tipo + '-nome');
+    if (nomeField) {
+        nomeField.value = equipamento.nome || '';
+        nomeField.disabled = false;
+    }
+    
     // Ir para aba do formulário
     showTab(tipo);
-    showMsg('✓ ' + equipamento.nome + ' carregado para edição');
+    showMsg('✓ Equipamento carregado para edição');
 }
 
 function deleteEspaco(t, id) {
@@ -6282,38 +4990,9 @@ function deleteEspaco(t, id) {
     }
 }
 
-// Formata automaticamente campos de data no padrão dd/mm/aaaa, inserindo as barras
-// enquanto o usuário digita apenas os números.
-function formatarDataAutomatica(input) {
-    const digitos = input.value.replace(/\D/g, '').slice(0, 8);
-    let formatado = digitos;
-    if (digitos.length > 4) {
-        formatado = digitos.slice(0, 2) + '/' + digitos.slice(2, 4) + '/' + digitos.slice(4);
-    } else if (digitos.length > 2) {
-        formatado = digitos.slice(0, 2) + '/' + digitos.slice(2);
-    }
-    input.value = formatado;
-}
-
-// Verifica se um campo de e-mail contém "@"; sinaliza visualmente quando inválido
-function validarEmailCampo(input) {
-    const valor = input.value.trim();
-    if (valor && !valor.includes('@')) {
-        input.style.borderColor = '#dc3545';
-        input.style.borderWidth = '2px';
-        input.title = '⚠️ E-mail inválido: deve conter "@"';
-    } else {
-        input.style.borderColor = '';
-        input.style.borderWidth = '';
-        input.title = '';
-    }
-}
-
 function showMsg(t) {
     document.getElementById('msg').innerHTML = '<div class="msg">' + t + '</div>';
-    // Avisos de erro (⚠️) ficam mais tempo na tela, para dar tempo de ler o detalhe técnico
-    const duracao = t.includes('⚠️') ? 8000 : 2500;
-    setTimeout(() => { document.getElementById('msg').innerHTML = ''; }, duracao);
+    setTimeout(() => { document.getElementById('msg').innerHTML = ''; }, 2500);
 }
 
 function exportJSON() {
@@ -6364,7 +5043,6 @@ function limparFormularioMunicipio() {
     document.getElementById('municipio-telefone').value = '';
     document.getElementById('municipio-email').value = '';
     document.getElementById('municipio-whatsapp').value = '';
-    document.getElementById('municipio-site').value = '';
     document.getElementById('municipio-data').value = '';
     document.getElementById('municipio-obs').value = '';
     document.getElementById('municipio-select').value = '';
@@ -6388,7 +5066,6 @@ function ocultarFormularioMunicipio() {
     document.getElementById('municipio-telefone').value = '';
     document.getElementById('municipio-email').value = '';
     document.getElementById('municipio-whatsapp').value = '';
-    document.getElementById('municipio-site').value = '';
     document.getElementById('municipio-data').value = '';
     document.getElementById('municipio-obs').value = '';
 }
@@ -6413,12 +5090,11 @@ function atualizarResumoPrincipal() {
 // ========== SISTEMA DE MODAL DE CONFIRMAÇÃO ==========
 let equipamentoEmEdicao = { tipo: null, id: null };
 
-let modalDados = { tipo: null, param1: null, param2: null, param3: null, pastaId: null };
-let modalEmSegundoNivel = false; // Rastrear se já passou do primeiro aviso
+let modalDados = { tipo: null, param1: null, param2: null, param3: null };
 
-function abrirModalConfirmar(tipo, param1, param2, param3, pastaId = null) {
-    console.log('Abrindo modal:', tipo, param1, param2, param3, 'pastaId:', pastaId);
-    modalDados = { tipo: tipo, param1: param1, param2: param2, param3: param3, pastaId: pastaId };
+function abrirModalConfirmar(tipo, param1, param2, param3) {
+    console.log('Abrindo modal:', tipo, param1, param2, param3);
+    modalDados = { tipo: tipo, param1: param1, param2: param2, param3: param3 };
     const modal = document.getElementById('modal-confirmar');
     const titulo = document.getElementById('modal-titulo');
     const mensagem = document.getElementById('modal-mensagem');
@@ -6439,44 +5115,14 @@ function abrirModalConfirmar(tipo, param1, param2, param3, pastaId = null) {
 
 function fecharModal() {
     const modal = document.getElementById('modal-confirmar');
-    const modalFinal = document.getElementById('modal-confirmar-final');
     if (modal) {
         modal.style.display = 'none';
     }
-    if (modalFinal) {
-        modalFinal.style.display = 'none';
-    }
-    modalDados = { tipo: null, param1: null, param2: null, param3: null, pastaId: null };
-    modalEmSegundoNivel = false;
-}
-
-// NOVO: Mostrar segundo modal (confirmação final)
-function mostrarModalFinal() {
-    const modalFinal = document.getElementById('modal-confirmar-final');
-    const mensagemFinal = document.getElementById('modal-final-mensagem');
-    
-    if (modalDados.tipo === 'equipamento') {
-        mensagemFinal.textContent = 'Tem certeza absoluta que deseja deletar "' + modalDados.param3 + '" e TODOS os seus arquivos do Google Drive? Esta ação é IRREVERSÍVEL!';
-    } else if (modalDados.tipo === 'municipio') {
-        mensagemFinal.textContent = 'Tem certeza absoluta que deseja deletar o município "' + modalDados.param3 + '", TODOS OS EQUIPAMENTOS e TODOS OS ARQUIVOS do Google Drive? Esta ação é IRREVERSÍVEL!';
-    }
-    
-    if (modalFinal) {
-        modalFinal.style.display = 'flex';
-    }
+    modalDados = { tipo: null, param1: null, param2: null, param3: null };
 }
 
 function confirmarDelete() {
     console.log('Confirmando delete:', modalDados);
-    
-    // Se não passou do primeiro aviso, mostrar segundo aviso
-    if (!modalEmSegundoNivel) {
-        modalEmSegundoNivel = true;
-        mostrarModalFinal();
-        return;
-    }
-    
-    // Se passou para segundo aviso, efetuar a deleção
     if (modalDados.tipo === 'equipamento') {
         deleteEspacoConfirmado(modalDados.param1, modalDados.param2);
     } else if (modalDados.tipo === 'municipio') {
@@ -6485,7 +5131,7 @@ function confirmarDelete() {
     fecharModal();
 }
 
-async function deleteEspacoConfirmado(t, id) {
+function deleteEspacoConfirmado(t, id) {
     console.log('Deletando equipamento:', t, id);
     if (!municipioAtual || !municipios[municipioAtual]) {
         showMsg('⚠️ Nenhum município selecionado!');
@@ -6497,122 +5143,28 @@ async function deleteEspacoConfirmado(t, id) {
         return;
     }
     
-    const existente = municipios[municipioAtual].equipamentos[t].find(e => e.id === id);
+    const existente = municipios[municipioAtual].equipamentos[t].some(e => e.id === id);
     if (!existente) {
         showMsg('⚠️ Equipamento não encontrado');
         return;
     }
     
-    // ✅ NOVO: Deletar do Google Drive também
-    let driveDeletado = false;
-    let avisoDrive = '';
-    if (modalDados.pastaId) {
-        console.log('🗑️ Deletando pasta do Google Drive:', modalDados.pastaId);
-        try {
-            const response = await fetch(`${SERVIDOR_URL}/api/uploadGoogleDrive`, {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'Accept': 'application/json'
-                },
-                body: JSON.stringify({
-                    acao: 'deletar-pasta',
-                    pastaId: modalDados.pastaId
-                }),
-                mode: 'cors'
-            });
-
-            const resultado = await response.json();
-            if (resultado.sucesso) {
-                console.log('✅ Pasta deletada do Google Drive');
-                driveDeletado = true;
-            } else {
-                console.error('❌ Erro ao deletar pasta:', resultado.erro);
-                avisoDrive = '⚠️ Equipamento deletado localmente, mas houve erro ao deletar no Google Drive: ' + (resultado.erro || 'erro desconhecido');
-            }
-        } catch (erro) {
-            console.error('❌ Erro ao conectar com servidor:', erro);
-            avisoDrive = '⚠️ Equipamento deletado localmente, mas houve erro ao deletar no Google Drive: ' + erro.message;
-        }
-    } else {
-        console.warn('⚠️ Nenhuma pastaId encontrada para este equipamento — pasta no Drive (se existir) NÃO foi apagada');
-        avisoDrive = '⚠️ Equipamento deletado localmente, mas a pasta no Google Drive não foi encontrada para apagar';
-    }
-
-    // Deletar do localStorage
-    municipios[municipioAtual].equipamentos[t] =
+    municipios[municipioAtual].equipamentos[t] = 
         municipios[municipioAtual].equipamentos[t].filter(e => e.id !== id);
     dados = municipios[municipioAtual].equipamentos;
     saveData();
     updateLists();
-    // A mensagem final reflete o que realmente aconteceu — nunca afirma sucesso no
-    // Drive se a exclusão lá falhou ou não pôde ser localizada.
-    showMsg(driveDeletado ? '✓ Equipamento deletado com sucesso (local e Google Drive)!' : avisoDrive);
+    showMsg('✓ Equipamento deletado com sucesso!');
 }
 
-async function deletarMunicipioConfirmado(chave) {
+function deletarMunicipioConfirmado(chave) {
     console.log('Deletando município:', chave);
     if (!chave || !municipios[chave]) {
         showMsg('⚠️ Município não encontrado');
         return;
     }
     
-    // ✅ Normalizar chave para minúsculas
-    const chaveMunicipio = chave.toLowerCase().trim();
-
-    // ✅ NOVO: Deletar a pasta do município do Google Drive — prioriza o valor guardado
-    // no próprio município (mais confiável) e cai para o mapa em localStorage (legado)
-    const pastaId = municipios[chave]?.pastaId || pastasMunicipio[chaveMunicipio];
-    let driveDeletado = false;
-    let avisoDrive = '';
-    if (pastaId) {
-        console.log('🗑️ Deletando pasta do município do Google Drive:', pastaId);
-        try {
-            const response = await fetch(`${SERVIDOR_URL}/api/uploadGoogleDrive`, {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'Accept': 'application/json'
-                },
-                body: JSON.stringify({
-                    acao: 'deletar-pasta',
-                    pastaId: pastaId
-                }),
-                mode: 'cors'
-            });
-
-            const resultado = await response.json();
-            if (resultado.sucesso) {
-                console.log('✅ Pasta do município deletada do Google Drive');
-                driveDeletado = true;
-            } else {
-                console.error('❌ Erro ao deletar pasta do município:', resultado.erro);
-                avisoDrive = '⚠️ Município deletado localmente, mas houve erro ao deletar no Google Drive: ' + (resultado.erro || 'erro desconhecido');
-            }
-        } catch (erro) {
-            console.error('❌ Erro ao conectar com servidor:', erro);
-            avisoDrive = '⚠️ Município deletado localmente, mas houve erro ao deletar no Google Drive: ' + erro.message;
-        }
-    } else {
-        console.warn('⚠️ Nenhuma pastaId encontrada para este município — pasta no Drive (se existir) NÃO foi apagada');
-        avisoDrive = '⚠️ Município deletado localmente, mas a pasta no Google Drive não foi encontrada para apagar';
-    }
-
-    // Deletar do localStorage
     delete municipios[chave];
-    delete pastasMunicipio[chaveMunicipio];
-    localStorage.setItem('pastasMunicipio', JSON.stringify(pastasMunicipio));
-    // saveData() só regrava os municípios que ainda existem no objeto local — como este
-    // já foi removido de "municipios" acima, é preciso apagar o documento dele no
-    // Firestore explicitamente, senão ele ficaria órfão lá (voltando a aparecer para
-    // outros aparelhos na próxima sincronização).
-    if (firebaseDisponivel && db) {
-        try {
-            await db.collection(NOME_COLECAO_MUNICIPIOS).doc(chave).delete();
-        } catch (erroFirestore) {
-            console.error('❌ Erro ao remover município do Firestore compartilhado:', erroFirestore);
-        }
-    }
     saveData();
     municipioAtual = null;
     dados = {};
@@ -6620,19 +5172,16 @@ async function deletarMunicipioConfirmado(chave) {
     atualizarDropdownMunicipios();
     const resumo = document.getElementById('resumo-municipio');
     if (resumo) resumo.style.display = 'none';
-    // A mensagem final reflete o que realmente aconteceu — nunca afirma sucesso no
-    // Drive se a exclusão lá falhou ou não pôde ser localizada.
-    showMsg(driveDeletado ? '✓ Município deletado com sucesso (local e Google Drive)!' : avisoDrive);
+    showMsg('✓ Município deletado com sucesso!');
 }
 
 // Aguardar DOM estar pronto antes de carregar dados
 document.addEventListener('DOMContentLoaded', function() {
-    // ===== INICIALIZAÇÃO =====
-    // O carregamento de municípios/equipamentos agora depende do login: loadData()
-    // só é chamado depois que o usuário entra com uma conta Google autorizada e a
-    // primeira sincronização com o Firestore chega (ver iniciarSincronizacaoMunicipios).
-    carregarPastasMunicipio(); // Carregar pastas do Google Drive (independente do login)
-
+    // ===== INICIALIZAÇÃO: Carregar dados do localStorage =====
+    loadMunicipio();
+    loadData();
+    carregarPastasMunicipio(); // Carregar pastas do Google Drive
+    
     // ===== EVENT LISTENERS DOS BOTÕES DO MODAL =====
     const btnCancelar = document.getElementById('modal-cancelar');
     const btnConfirmar = document.getElementById('modal-confirmar-btn');
@@ -6648,39 +5197,6 @@ document.addEventListener('DOMContentLoaded', function() {
         btnConfirmar.addEventListener('click', function() {
             console.log('Confirmar clicado');
             confirmarDelete();
-        });
-    }
-
-    // ✅ NOVO: Event listeners para o segundo modal (duplo aviso)
-    const btnFinalConfirmar = document.getElementById('modal-final-confirmar-btn');
-    const btnFinalCancelar = document.getElementById('modal-final-cancelar');
-    
-    if (btnFinalConfirmar) {
-        btnFinalConfirmar.addEventListener('click', function() {
-            console.log('Confirmação final clicada');
-            if (modalDados.tipo === 'equipamento') {
-                deleteEspacoConfirmado(modalDados.param1, modalDados.param2);
-                // ✅ ATUALIZAR INTERFACE APÓS DELETAR EQUIPAMENTO
-                setTimeout(() => {
-                    updateLists();
-                    console.log('✅ Interface atualizada após deletar equipamento');
-                }, 300);
-            } else if (modalDados.tipo === 'municipio') {
-                deletarMunicipioConfirmado(modalDados.param1);
-                // ✅ ATUALIZAR INTERFACE APÓS DELETAR MUNICÍPIO
-                setTimeout(() => {
-                    atualizarDropdownMunicipios();
-                    console.log('✅ Interface atualizada após deletar município');
-                }, 300);
-            }
-            fecharModal();
-        });
-    }
-    
-    if (btnFinalCancelar) {
-        btnFinalCancelar.addEventListener('click', function() {
-            console.log('Cancelamento final clicado');
-            fecharModal();
         });
     }
 });
@@ -6730,33 +5246,11 @@ document.addEventListener('change', function(e) {
 <!-- MODAL DE CONFIRMAÇÃO DE DELETE -->
 <div id="modal-confirmar" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.5); z-index:10000; align-items:center; justify-content:center;">
     <div style="background:white; padding:30px; border-radius:12px; max-width:400px; box-shadow:0 4px 20px rgba(0,0,0,0.3);">
-        <h3 style="margin-top:0; color:#333;" id="modal-titulo">⚠️ Confirmar Exclusão</h3>
+        <h3 style="margin-top:0; color:#333;" id="modal-titulo">Confirmar Exclusão</h3>
         <p style="color:#666; margin:15px 0;" id="modal-mensagem">Tem certeza que deseja deletar este item?</p>
         <div style="display:flex; gap:10px; margin-top:20px;">
             <button id="modal-cancelar" style="flex:1; padding:10px; background:#999; color:white; border:none; border-radius:6px; cursor:pointer; font-weight:bold;">Cancelar</button>
-            <button id="modal-confirmar-btn" style="flex:1; padding:10px; background:#dc3545; color:white; border:none; border-radius:6px; cursor:pointer; font-weight:bold;">Continuar</button>
-        </div>
-    </div>
-</div>
-
-<!-- SEGUNDO MODAL - Confirmação Final (Duplo Aviso) -->
-<div id="modal-confirmar-final" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.7); z-index:10001; align-items:center; justify-content:center;">
-    <div style="background:#fff3cd; padding:40px; border-radius:10px; max-width:450px; box-shadow:0 4px 30px rgba(0,0,0,0.4); border: 3px solid #ff6b6b;">
-        <h2 style="margin-top:0; color:#cc0000; text-align:center;">🔴 ÚLTIMA CHANCE!</h2>
-        <p style="color:#333; margin:20px 0; font-size:16px; line-height:1.6;" id="modal-final-mensagem">Esta ação é IRREVERSÍVEL!</p>
-        <div style="background:#ffcccc; padding:15px; border-radius:6px; margin:20px 0; border-left: 4px solid #ff0000;">
-            <p style="margin:5px 0; font-weight:bold; color:#cc0000;">⚠️ Será deletado:</p>
-            <ul style="margin:10px 0; padding-left:20px; color:#666;">
-                <li>O equipamento/município</li>
-                <li>Todas as fotos</li>
-                <li>Todos os documentos</li>
-                <li>A pasta no Google Drive</li>
-            </ul>
-        </div>
-        <p style="color:#cc0000; font-weight:bold; text-align:center; margin:20px 0;">Confirme novamente se tem certeza absoluta:</p>
-        <div style="display:flex; gap:10px; justify-content:flex-end;">
-            <button id="modal-final-cancelar" style="flex:1; padding:12px; background:#999; color:white; border:none; border-radius:6px; cursor:pointer; font-weight:bold; font-size:14px;">Não, Cancelar</button>
-            <button id="modal-final-confirmar-btn" style="flex:1; padding:12px; background:#cc0000; color:white; border:none; border-radius:6px; cursor:pointer; font-weight:bold; font-size:14px;">SIM, DELETAR PARA SEMPRE</button>
+            <button id="modal-confirmar-btn" style="flex:1; padding:10px; background:#dc3545; color:white; border:none; border-radius:6px; cursor:pointer; font-weight:bold;">Deletar</button>
         </div>
     </div>
 </div>
