@@ -93,66 +93,22 @@ async function uploadArquivo(nomeArquivo, conteudoBase64, pastaId) {
   }
 }
 
-async function deletarPasta(pastaId) {
-  try {
-    if (!pastaId) {
-      throw new Error('pastaId não fornecido');
-    }
-
-    console.log(`[API] Deletando pasta: ${pastaId}`);
-
-    // ✅ Verificar se a pasta existe primeiro
-    try {
-      const fileInfo = await drive.files.get({
-        fileId: pastaId,
-        fields: 'id, name, webViewLink',
-        supportsAllDrives: true,
-        supportsTeamDrives: true,
-      });
-      console.log(`[API] ✅ Pasta encontrada:`, fileInfo.data.name);
-    } catch (checkError) {
-      console.error(`[API] ⚠️ Pasta não encontrada ou sem acesso:`, checkError.message);
-      throw new Error(`Pasta não encontrada ou sem acesso: ${checkError.message}`);
-    }
-
-    // Deletar a pasta. Não é necessário conceder permissão de "owner" antes: itens
-    // dentro de um Drive Compartilhado não têm dono individual (a Service Account já
-    // tem acesso suficiente para apagar o que ela mesma criou dentro do Drive), e a
-    // API do Google rejeita role:"owner" para itens de Drive Compartilhado de qualquer forma.
-    try {
-      await drive.files.delete({
-        fileId: pastaId,
-        supportsAllDrives: true,
-        supportsTeamDrives: true,
-      });
-    } catch (deleteError) {
-      // A pasta foi encontrada acima (files.get funcionou), mas o delete falhou.
-      // O Google costuma mascarar "sem permissão" como "não encontrado" em Drives
-      // Compartilhados — isso quase sempre significa que a Service Account não tem
-      // papel de "Gerente de conteúdo" (ou superior) no Drive Compartilhado.
-      console.error(`[API] ❌ Pasta existe mas não pôde ser deletada:`, deleteError.message);
-      throw new Error(
-        `A pasta existe mas não pôde ser apagada — provavelmente a Service Account não tem ` +
-        `permissão de exclusão nesse Drive Compartilhado (verifique se o papel dela lá é ` +
-        `"Gerente de conteúdo" ou "Gerente"). Erro original: ${deleteError.message}`
-      );
-    }
-
-    console.log(`[API] ✅ Pasta ${pastaId} deletada com sucesso`);
-    return { sucesso: true, mensagem: 'Pasta deletada com sucesso' };
-  } catch (error) {
-    console.error(`[API] Erro ao deletar pasta ${pastaId}:`, error.message);
-    throw new Error(`Erro ao deletar pasta: ${error.message}`);
-  }
-}
-
 // ============================================
 // HANDLER VERCEL
 // ============================================
 
 module.exports = async (req, res) => {
-  res.setHeader('Access-Control-Allow-Origin', '*');
-  res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE, OPTIONS');
+  const ORIGENS_PERMITIDAS = [
+    'https://inventario-equipamentos-paulo.vercel.app',
+    'https://inventario.consultoriacultura.com.br',
+    'http://localhost:3000',
+  ];
+  const origem = req.headers.origin;
+  if (origem && ORIGENS_PERMITIDAS.includes(origem)) {
+    res.setHeader('Access-Control-Allow-Origin', origem);
+  }
+  res.setHeader('Vary', 'Origin');
+  res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
   res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
 
   if (req.method === 'OPTIONS') {
@@ -240,32 +196,6 @@ module.exports = async (req, res) => {
         link: result.webViewLink,
         mensagem: 'Documento enviado com sucesso',
       });
-    }
-
-    // ============================================
-    // DELETAR PASTA
-    // ============================================
-    if (acao === 'deletar-pasta') {
-      try {
-        if (!pastaId) {
-          return res.status(400).json({
-            sucesso: false,
-            erro: 'pastaId não fornecido',
-          });
-        }
-
-        const result = await deletarPasta(pastaId);
-        return res.status(200).json({
-          sucesso: true,
-          mensagem: 'Pasta deletada com sucesso',
-          ...result,
-        });
-      } catch (error) {
-        return res.status(500).json({
-          sucesso: false,
-          erro: error.message,
-        });
-      }
     }
 
     return res.status(400).json({

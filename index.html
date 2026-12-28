@@ -7,8 +7,7 @@
     
     <!-- Google API Script -->
     <script src="https://apis.google.com/js/api.js"></script>
-    <script src="https://accounts.google.com/gsi/client" async defer></script>
-    <style>
+        <style>
         * { margin: 0; padding: 0; box-sizing: border-box; }
         html, body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: linear-gradient(135deg, #667eea, #764ba2); padding: 10px; }
         .container { max-width: 800px; margin: 0 auto; }
@@ -3974,15 +3973,12 @@ let municipioData = {};     // Mantém compatibilidade (legado)
 
 // ===== CONFIGURAÇÃO GOOGLE DRIVE =====
 const GOOGLE_DRIVE_CONFIG = {
-    CLIENT_ID: '504827027877-avojd4rg8p7279hnq2l1upfutal427b3.apps.googleusercontent.com',
-    SCOPES: ['https://www.googleapis.com/auth/drive.file'],
     PASTA_MAE_ID: '1GRA91-gmzF7gev_9IghyhZckGajnsEzB' // ID da pasta mãe
 };
 
 // ===== CONFIGURAÇÃO DO SERVIDOR VERCEL =====
-const SERVIDOR_URL = 'https://inventario-equipamentos-paulo.vercel.app';
+const SERVIDOR_URL = ''; // relativo: funciona em qualquer dominio
 
-let googleAuthToken = null;
 let pastasMunicipio = {}; // { 'rio-claro': 'ID_DA_PASTA', ... }
 
 // ===== FUNÇÕES GOOGLE DRIVE =====
