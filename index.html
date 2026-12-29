@@ -82,6 +82,15 @@
     </div>
 
     <div id="msg"></div>
+    <div id="envio-painel" role="status" aria-live="polite" style="display:none;position:fixed;
+         left:50%;transform:translateX(-50%);bottom:18px;z-index:9999;max-width:min(92vw,520px);
+         background:#14243A;color:#fff;padding:14px 18px;border-radius:10px;
+         box-shadow:0 6px 24px rgba(0,0,0,.35);font-size:14px;line-height:1.45">
+        <div id="envio-texto"></div>
+        <button type="button" id="envio-fechar" data-onclick="fecharPainelEnvio()" style="display:none;
+                margin-top:10px;padding:7px 14px;border:0;border-radius:6px;background:#fff;
+                color:#14243A;font-weight:600;cursor:pointer">Entendi</button>
+    </div>
 
     <!-- IDENTIFICAÇÃO DO MUNICÍPIO -->
     <div id="municipio" class="content active">
@@ -4175,6 +4184,8 @@ async function criarPastaMunicipio(nomeMunicipio) {
 
 let fotosTemporarias = {};
 let enviosEmAndamento = 0;
+const LIMITE_ARQUIVO = 3.5 * 1024 * 1024; // o envio vai em base64, que infla ~33%
+
 let documentosTemporarios = {};
 let subpastasEquipamentos = {};
 
@@ -4200,14 +4211,20 @@ function adicionarFoto(tipo) {
     }
     
     const arquivos = Array.from(fileInput.files);
-    let pendentes = arquivos.length;
+    const grandes = arquivos.filter(f => f.size > LIMITE_ARQUIVO);
+    if (grandes.length) {
+        showMsg(`⚠️ Grande demais para enviar: ${grandes.map(f => f.name).join(', ')}. Reduza o arquivo e tente de novo.`);
+        if (grandes.length === arquivos.length) { fileInput.value = ''; return; }
+    }
+    const aceitos = arquivos.filter(f => f.size <= LIMITE_ARQUIVO);
+    let pendentes = aceitos.length;
 
-    arquivos.forEach((file, i) => {
+    aceitos.forEach((file, i) => {
         const reader = new FileReader();
         reader.onload = (e) => {
             if (!fotosTemporarias[tipo]) fotosTemporarias[tipo] = [];
             fotosTemporarias[tipo].push({
-                descricao: arquivos.length > 1 ? `${descricao} ${i + 1}` : descricao,
+                descricao: aceitos.length > 1 ? `${descricao} ${i + 1}` : descricao,
                 base64: e.target.result.split(',')[1],
                 nome: file.name
             });
@@ -4216,7 +4233,7 @@ function adicionarFoto(tipo) {
                 const campo = document.getElementById(tipo + '-foto-desc');
                 if (campo) campo.value = '';
                 atualizarListaFotos(tipo);
-                showMsg(arquivos.length > 1 ? `✅ ${arquivos.length} fotos adicionadas` : '✅ Foto adicionada');
+                showMsg(aceitos.length > 1 ? `✅ ${aceitos.length} fotos adicionadas` : '✅ Foto adicionada');
             }
         };
         reader.readAsDataURL(file);
@@ -4239,14 +4256,20 @@ function adicionarDocumento(tipo) {
     }
     
     const arquivos = Array.from(fileInput.files);
-    let pendentes = arquivos.length;
+    const grandes = arquivos.filter(f => f.size > LIMITE_ARQUIVO);
+    if (grandes.length) {
+        showMsg(`⚠️ Grande demais para enviar: ${grandes.map(f => f.name).join(', ')}. Reduza o arquivo e tente de novo.`);
+        if (grandes.length === arquivos.length) { fileInput.value = ''; return; }
+    }
+    const aceitos = arquivos.filter(f => f.size <= LIMITE_ARQUIVO);
+    let pendentes = aceitos.length;
 
-    arquivos.forEach((file, i) => {
+    aceitos.forEach((file, i) => {
         const reader = new FileReader();
         reader.onload = (e) => {
             if (!documentosTemporarios[tipo]) documentosTemporarios[tipo] = [];
             documentosTemporarios[tipo].push({
-                descricao: arquivos.length > 1 ? `${descricao} ${i + 1}` : descricao,
+                descricao: aceitos.length > 1 ? `${descricao} ${i + 1}` : descricao,
                 base64: e.target.result.split(',')[1],
                 nome: file.name,
                 arquivoNome: file.name
@@ -4256,7 +4279,7 @@ function adicionarDocumento(tipo) {
                 const campo = document.getElementById(tipo + '-doc-desc');
                 if (campo) campo.value = '';
                 atualizarListaDocumentos(tipo);
-                showMsg(arquivos.length > 1 ? `✅ ${arquivos.length} documentos adicionados` : '✅ Documento adicionado');
+                showMsg(aceitos.length > 1 ? `✅ ${aceitos.length} documentos adicionados` : '✅ Documento adicionado');
             }
         };
         reader.readAsDataURL(file);
@@ -4363,10 +4386,18 @@ async function uploadFoto(nomeArquivo, conteudoBase64, subpastaId) {
             }),
             mode: 'cors'
         });
+        if (!response.ok) {
+            const texto = (await response.text()).slice(0, 200);
+            const motivo = response.status === 413 || /too large|payload/i.test(texto)
+                ? 'arquivo grande demais para o envio'
+                : `servidor respondeu ${response.status}`;
+            console.error(`Falha no envio de ${nomeArquivo}: ${motivo}`, texto);
+            return { sucesso: false, erro: motivo };
+        }
         return await response.json();
     } catch (erro) {
-        console.error('Erro ao upload foto:', erro);
-        return null;
+        console.error(`Falha no envio de ${nomeArquivo}:`, erro);
+        return { sucesso: false, erro: 'sem conexão com o servidor' };
     }
 }
 
@@ -4387,10 +4418,18 @@ async function uploadDocumento(nomeArquivo, conteudoBase64, subpastaId) {
             }),
             mode: 'cors'
         });
+        if (!response.ok) {
+            const texto = (await response.text()).slice(0, 200);
+            const motivo = response.status === 413 || /too large|payload/i.test(texto)
+                ? 'arquivo grande demais para o envio'
+                : `servidor respondeu ${response.status}`;
+            console.error(`Falha no envio de ${nomeArquivo}: ${motivo}`, texto);
+            return { sucesso: false, erro: motivo };
+        }
         return await response.json();
     } catch (erro) {
-        console.error('Erro ao upload documento:', erro);
-        return null;
+        console.error(`Falha no envio de ${nomeArquivo}:`, erro);
+        return { sucesso: false, erro: 'sem conexão com o servidor' };
     }
 }
 
@@ -4422,10 +4461,12 @@ async function salvarEquipamentoV3(tipo, obj) {
             if (total > 0) enviosEmAndamento++;
 
             // Tenta uma vez; se falhar, tenta de novo antes de desistir
+            let ultimoMotivo = '';
             const enviar = async (fn, nome, base64) => {
                 for (let tentativa = 1; tentativa <= 2; tentativa++) {
                     const r = await fn(nome, base64, subpastaId);
                     if (r && r.sucesso) return true;
+                    ultimoMotivo = (r && r.erro) || 'motivo desconhecido';
                     if (tentativa === 1) await new Promise(ok => setTimeout(ok, 800));
                 }
                 return false;
@@ -4433,14 +4474,14 @@ async function salvarEquipamentoV3(tipo, obj) {
 
             for (const foto of fotos) {
                 const nome = `${foto.descricao.replace(/\s+/g, '_')}_${Date.now()}${extensaoDe(foto.nome, '.jpg')}`;
-                showMsg(`⏳ Enviando ${enviados + 1} de ${total}…`);
-                if (await enviar(uploadFoto, nome, foto.base64)) enviados++;
+                painelEnvio(`⏳ Enviando arquivo ${enviados + falhas.length + 1} de ${total}…<br><small>${foto.descricao || foto.nome}</small>`);
+                if (await enviar(uploadFoto, nome, foto.base64)) foto._ok = true, enviados++;
                 else falhas.push(foto.descricao || foto.nome);
             }
             for (const doc of docs) {
                 const nome = `${doc.descricao.replace(/\s+/g, '_')}_${Date.now()}${extensaoDe(doc.nome, '.pdf')}`;
-                showMsg(`⏳ Enviando ${enviados + 1} de ${total}…`);
-                if (await enviar(uploadDocumento, nome, doc.base64)) enviados++;
+                painelEnvio(`⏳ Enviando arquivo ${enviados + falhas.length + 1} de ${total}…<br><small>${doc.descricao || doc.nome}</small>`);
+                if (await enviar(uploadDocumento, nome, doc.base64)) doc._ok = true, enviados++;
                 else falhas.push(doc.descricao || doc.nome);
             }
 
@@ -4448,11 +4489,14 @@ async function salvarEquipamentoV3(tipo, obj) {
             if (falhas.length === 0) {
                 fotosTemporarias[tipo] = [];
                 documentosTemporarios[tipo] = [];
-                if (total > 0) showMsg(`✅ ${total} ${total > 1 ? 'arquivos enviados' : 'arquivo enviado'} ao Drive`);
+                if (total > 0) { painelEnvio(`✅ ${total} ${total > 1 ? 'arquivos enviados' : 'arquivo enviado'} ao Drive`); sumirPainelEnvio(4000); }
+                else fecharPainelEnvio();
             } else {
-                fotosTemporarias[tipo] = fotos.filter(f => falhas.includes(f.descricao || f.nome));
-                documentosTemporarios[tipo] = docs.filter(d => falhas.includes(d.descricao || d.nome));
-                showMsg(`⚠️ ${enviados} de ${total} enviados. Não subiram: ${falhas.join(', ')}. Abra o equipamento e salve de novo.`);
+                fotosTemporarias[tipo] = fotos.filter(f => !f._ok);
+                documentosTemporarios[tipo] = docs.filter(d => !d._ok);
+                painelEnvio(`⚠️ <b>${enviados} de ${total} enviados.</b><br>Não subiram: ${falhas.join(', ')}.<br>` +
+                            `Motivo: ${ultimoMotivo}.<br>` +
+                            `Os que faltaram continuam guardados: abra o equipamento e salve de novo.`, true);
             }
 
             if (total > 0) enviosEmAndamento--;
@@ -5056,6 +5100,27 @@ function editarEspaco(tipo, id) {
     // Ir para aba do formulário
     showTab(tipo);
     showMsg('✓ Equipamento carregado para edição');
+}
+
+function painelEnvio(texto, comBotao) {
+    const painel = document.getElementById('envio-painel');
+    const alvo = document.getElementById('envio-texto');
+    const botao = document.getElementById('envio-fechar');
+    if (!painel || !alvo) return;
+    alvo.innerHTML = texto;
+    painel.style.display = 'block';
+    botao.style.display = comBotao ? 'inline-block' : 'none';
+    painel.style.background = comBotao ? '#7A3B12' : '#14243A';
+    if (!comBotao) clearTimeout(painelEnvio._t);
+}
+
+function fecharPainelEnvio() {
+    const painel = document.getElementById('envio-painel');
+    if (painel) painel.style.display = 'none';
+}
+
+function sumirPainelEnvio(ms) {
+    painelEnvio._t = setTimeout(fecharPainelEnvio, ms || 4000);
 }
 
 function showMsg(t) {
