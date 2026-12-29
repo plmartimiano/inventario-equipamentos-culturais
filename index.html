@@ -209,19 +209,6 @@
             <div class="form-group"><label>Piso</label><input type="text" id="teatro-piso" placeholder="Ex: Madeira"></div>
             <div class="form-group"><label>Observações da Identificação</label><textarea id="teatro-id-obs" placeholder="Informações adicionais"></textarea></div>
 
-            <!-- FOTOS -->
-            <div class="section-title">📸 FOTOS E DOCUMENTOS</div>
-            <div class="form-group">
-                <label>Foto Principal (Fachada)</label>
-                <input type="file" id="teatro-foto-principal" accept="image/*">
-                <small>Foto será enviada para Google Drive automaticamente</small>
-                <div id="teatro-foto-status" style="margin-top: 5px; font-size: 12px; color: #666;"></div>
-            </div>
-            <div class="form-group">
-                <label>Links de Documentos (Google Drive)</label>
-                <textarea id="teatro-links" placeholder="Cole aqui links do Google Drive, um por linha&#10;Exemplo: https://drive.google.com/..."></textarea>
-                <small>Documentos, plantas, relatórios, etc</small>
-            </div>
 
             <!-- INFRAESTRUTURA - NOVO -->
             <div class="section-title">🏢 INFRAESTRUTURA - NOVO</div>
@@ -910,6 +897,31 @@
                 </div>
             </div>
 
+            
+            <!-- ANEXOS -->
+            <div class="section-title">📸 FOTOS E DOCUMENTOS</div>
+            <div class="form-group">
+                <label>Fotos do equipamento</label>
+                <input type="text" id="teatro-foto-desc" placeholder="Descrição (ex.: fachada, palco, plateia)">
+                <input type="file" id="teatro-foto-file" accept="image/*" multiple>
+                <button type="button" class="btn" data-onclick="adicionarFoto('teatro')">➕ Adicionar foto</button>
+                <small>Dá para selecionar várias de uma vez. Repita para fotos com descrições diferentes.</small>
+                <div id="teatro-fotos-lista"></div>
+            </div>
+            <div class="form-group">
+                <label>Documentos do equipamento</label>
+                <input type="text" id="teatro-doc-desc" placeholder="Descrição (ex.: planta baixa, laudo, rider)">
+                <input type="file" id="teatro-doc-file" accept=".pdf,.doc,.docx,.xls,.xlsx,.odt,.ods,image/*" multiple>
+                <button type="button" class="btn" data-onclick="adicionarDocumento('teatro')">➕ Anexar documento</button>
+                <small>PDF e arquivos de texto ou planilha, anexados diretamente.</small>
+                <div id="teatro-docs-lista"></div>
+            </div>
+            <div class="form-group">
+                <label>Links de Documentos (Google Drive)</label>
+                <textarea id="teatro-links" placeholder="Cole aqui links do Google Drive, um por linha&#10;Exemplo: https://drive.google.com/..."></textarea>
+                <small>Para apontar documento que já está no Drive, sem subir de novo</small>
+            </div>
+            <small style="display:block;margin:6px 0 14px;color:#666">Os arquivos sobem para a pasta do equipamento no Google Drive quando você salvar.</small>
             <button class="btn btn-success" data-onclick="saveFormTeatro()">✓ SALVAR TEATRO</button>
         </div>
     </div>
@@ -1517,6 +1529,26 @@
                 </div>
             </div>
             
+            
+            <!-- ANEXOS -->
+            <div class="section-title">📸 FOTOS E DOCUMENTOS</div>
+            <div class="form-group">
+                <label>Fotos do equipamento</label>
+                <input type="text" id="auditorio-foto-desc" placeholder="Descrição (ex.: fachada, palco, plateia)">
+                <input type="file" id="auditorio-foto-file" accept="image/*" multiple>
+                <button type="button" class="btn" data-onclick="adicionarFoto('auditorio')">➕ Adicionar foto</button>
+                <small>Dá para selecionar várias de uma vez. Repita para fotos com descrições diferentes.</small>
+                <div id="auditorio-fotos-lista"></div>
+            </div>
+            <div class="form-group">
+                <label>Documentos do equipamento</label>
+                <input type="text" id="auditorio-doc-desc" placeholder="Descrição (ex.: planta baixa, laudo, rider)">
+                <input type="file" id="auditorio-doc-file" accept=".pdf,.doc,.docx,.xls,.xlsx,.odt,.ods,image/*" multiple>
+                <button type="button" class="btn" data-onclick="adicionarDocumento('auditorio')">➕ Anexar documento</button>
+                <small>PDF e arquivos de texto ou planilha, anexados diretamente.</small>
+                <div id="auditorio-docs-lista"></div>
+            </div>
+            <small style="display:block;margin:6px 0 14px;color:#666">Os arquivos sobem para a pasta do equipamento no Google Drive quando você salvar.</small>
             <button class="btn btn-success" data-onclick="saveFormAuditorio()">✓ SALVAR AUDITÓRIO</button>
         </div>
     </div>
@@ -2075,6 +2107,26 @@
             </div>
 
             <div class="form-group"><label>Observações Gerais / Recomendações</label><textarea id="casacultura-obs-geral" placeholder="Observações finais do levantamento técnico"></textarea></div>
+            
+            <!-- ANEXOS -->
+            <div class="section-title">📸 FOTOS E DOCUMENTOS</div>
+            <div class="form-group">
+                <label>Fotos do equipamento</label>
+                <input type="text" id="casacultura-foto-desc" placeholder="Descrição (ex.: fachada, palco, plateia)">
+                <input type="file" id="casacultura-foto-file" accept="image/*" multiple>
+                <button type="button" class="btn" data-onclick="adicionarFoto('casacultura')">➕ Adicionar foto</button>
+                <small>Dá para selecionar várias de uma vez. Repita para fotos com descrições diferentes.</small>
+                <div id="casacultura-fotos-lista"></div>
+            </div>
+            <div class="form-group">
+                <label>Documentos do equipamento</label>
+                <input type="text" id="casacultura-doc-desc" placeholder="Descrição (ex.: planta baixa, laudo, rider)">
+                <input type="file" id="casacultura-doc-file" accept=".pdf,.doc,.docx,.xls,.xlsx,.odt,.ods,image/*" multiple>
+                <button type="button" class="btn" data-onclick="adicionarDocumento('casacultura')">➕ Anexar documento</button>
+                <small>PDF e arquivos de texto ou planilha, anexados diretamente.</small>
+                <div id="casacultura-docs-lista"></div>
+            </div>
+            <small style="display:block;margin:6px 0 14px;color:#666">Os arquivos sobem para a pasta do equipamento no Google Drive quando você salvar.</small>
             <button class="btn btn-success" data-onclick="saveFormCasaCultura()">✓ SALVAR CASA DE CULTURA</button>
         </div>
     </div>
@@ -2500,6 +2552,26 @@
             <div class="section-title">7️⃣ INFORMAÇÕES COMPLEMENTARES</div>
             <div class="form-group"><label>Descrição Geral da Praça</label><textarea id="praca-desc-geral" placeholder="Histórico, restrições legais, tombamentos, observações de zeladoria, etc."></textarea></div>
 
+            
+            <!-- ANEXOS -->
+            <div class="section-title">📸 FOTOS E DOCUMENTOS</div>
+            <div class="form-group">
+                <label>Fotos do equipamento</label>
+                <input type="text" id="praca-foto-desc" placeholder="Descrição (ex.: fachada, palco, plateia)">
+                <input type="file" id="praca-foto-file" accept="image/*" multiple>
+                <button type="button" class="btn" data-onclick="adicionarFoto('praca')">➕ Adicionar foto</button>
+                <small>Dá para selecionar várias de uma vez. Repita para fotos com descrições diferentes.</small>
+                <div id="praca-fotos-lista"></div>
+            </div>
+            <div class="form-group">
+                <label>Documentos do equipamento</label>
+                <input type="text" id="praca-doc-desc" placeholder="Descrição (ex.: planta baixa, laudo, rider)">
+                <input type="file" id="praca-doc-file" accept=".pdf,.doc,.docx,.xls,.xlsx,.odt,.ods,image/*" multiple>
+                <button type="button" class="btn" data-onclick="adicionarDocumento('praca')">➕ Anexar documento</button>
+                <small>PDF e arquivos de texto ou planilha, anexados diretamente.</small>
+                <div id="praca-docs-lista"></div>
+            </div>
+            <small style="display:block;margin:6px 0 14px;color:#666">Os arquivos sobem para a pasta do equipamento no Google Drive quando você salvar.</small>
             <button class="btn btn-success" data-onclick="saveForm('praca')">✓ SALVAR PRAÇA</button>
         </div>
     </div>
@@ -3090,6 +3162,26 @@
                 </div>
             </div>
 
+            
+            <!-- ANEXOS -->
+            <div class="section-title">📸 FOTOS E DOCUMENTOS</div>
+            <div class="form-group">
+                <label>Fotos do equipamento</label>
+                <input type="text" id="biblioteca-foto-desc" placeholder="Descrição (ex.: fachada, palco, plateia)">
+                <input type="file" id="biblioteca-foto-file" accept="image/*" multiple>
+                <button type="button" class="btn" data-onclick="adicionarFoto('biblioteca')">➕ Adicionar foto</button>
+                <small>Dá para selecionar várias de uma vez. Repita para fotos com descrições diferentes.</small>
+                <div id="biblioteca-fotos-lista"></div>
+            </div>
+            <div class="form-group">
+                <label>Documentos do equipamento</label>
+                <input type="text" id="biblioteca-doc-desc" placeholder="Descrição (ex.: planta baixa, laudo, rider)">
+                <input type="file" id="biblioteca-doc-file" accept=".pdf,.doc,.docx,.xls,.xlsx,.odt,.ods,image/*" multiple>
+                <button type="button" class="btn" data-onclick="adicionarDocumento('biblioteca')">➕ Anexar documento</button>
+                <small>PDF e arquivos de texto ou planilha, anexados diretamente.</small>
+                <div id="biblioteca-docs-lista"></div>
+            </div>
+            <small style="display:block;margin:6px 0 14px;color:#666">Os arquivos sobem para a pasta do equipamento no Google Drive quando você salvar.</small>
             <button class="btn btn-success" data-onclick="saveForm('biblioteca')">✓ SALVAR BIBLIOTECA</button>
         </div>
     </div>
@@ -3504,6 +3596,26 @@
             <div class="section-title">📝 INFORMAÇÕES COMPLEMENTARES</div>
             <div class="form-group"><label>Observações Gerais e Recomendações</label><textarea id="ginasio-desc-geral" placeholder="Condições especiais, restrições de uso, eventos anteriores, etc."></textarea></div>
 
+            
+            <!-- ANEXOS -->
+            <div class="section-title">📸 FOTOS E DOCUMENTOS</div>
+            <div class="form-group">
+                <label>Fotos do equipamento</label>
+                <input type="text" id="ginasio-foto-desc" placeholder="Descrição (ex.: fachada, palco, plateia)">
+                <input type="file" id="ginasio-foto-file" accept="image/*" multiple>
+                <button type="button" class="btn" data-onclick="adicionarFoto('ginasio')">➕ Adicionar foto</button>
+                <small>Dá para selecionar várias de uma vez. Repita para fotos com descrições diferentes.</small>
+                <div id="ginasio-fotos-lista"></div>
+            </div>
+            <div class="form-group">
+                <label>Documentos do equipamento</label>
+                <input type="text" id="ginasio-doc-desc" placeholder="Descrição (ex.: planta baixa, laudo, rider)">
+                <input type="file" id="ginasio-doc-file" accept=".pdf,.doc,.docx,.xls,.xlsx,.odt,.ods,image/*" multiple>
+                <button type="button" class="btn" data-onclick="adicionarDocumento('ginasio')">➕ Anexar documento</button>
+                <small>PDF e arquivos de texto ou planilha, anexados diretamente.</small>
+                <div id="ginasio-docs-lista"></div>
+            </div>
+            <small style="display:block;margin:6px 0 14px;color:#666">Os arquivos sobem para a pasta do equipamento no Google Drive quando você salvar.</small>
             <button class="btn btn-success" data-onclick="saveForm('ginasio')">✓ SALVAR GINÁSIO</button>
         </div>
     </div>
@@ -3959,6 +4071,26 @@
             <div class="form-group"><label>Adaptações Necessárias para Uso Cultural</label><textarea id="generico-adaptacoes" placeholder="O que precisaria ser providenciado para receber eventos culturais"></textarea></div>
             <div class="form-group"><label>Observações Gerais e Recomendações</label><textarea id="generico-desc-geral" placeholder="Potencialidades, histórico de uso, contato adicional, etc."></textarea></div>
 
+            
+            <!-- ANEXOS -->
+            <div class="section-title">📸 FOTOS E DOCUMENTOS</div>
+            <div class="form-group">
+                <label>Fotos do equipamento</label>
+                <input type="text" id="generico-foto-desc" placeholder="Descrição (ex.: fachada, palco, plateia)">
+                <input type="file" id="generico-foto-file" accept="image/*" multiple>
+                <button type="button" class="btn" data-onclick="adicionarFoto('generico')">➕ Adicionar foto</button>
+                <small>Dá para selecionar várias de uma vez. Repita para fotos com descrições diferentes.</small>
+                <div id="generico-fotos-lista"></div>
+            </div>
+            <div class="form-group">
+                <label>Documentos do equipamento</label>
+                <input type="text" id="generico-doc-desc" placeholder="Descrição (ex.: planta baixa, laudo, rider)">
+                <input type="file" id="generico-doc-file" accept=".pdf,.doc,.docx,.xls,.xlsx,.odt,.ods,image/*" multiple>
+                <button type="button" class="btn" data-onclick="adicionarDocumento('generico')">➕ Anexar documento</button>
+                <small>PDF e arquivos de texto ou planilha, anexados diretamente.</small>
+                <div id="generico-docs-lista"></div>
+            </div>
+            <small style="display:block;margin:6px 0 14px;color:#666">Os arquivos sobem para a pasta do equipamento no Google Drive quando você salvar.</small>
             <button class="btn btn-success" data-onclick="saveFormGenerico()">✓ SALVAR ESPAÇO GENÉRICO</button>
         </div>
     </div>
@@ -4032,62 +4164,6 @@ async function criarPastaMunicipio(nomeMunicipio) {
     }
 }
 
-// Fazer upload de foto para Google Drive
-async function uploadFotoParaGoogleDrive(arquivo, nomeArquivo, tipoEquipamento) {
-    try {
-        if (!municipioAtual || !pastasMunicipio[municipioAtual]) {
-            showMsg('⚠️ Pasta do município não encontrada');
-            return null;
-        }
-
-        // Converter arquivo para base64
-        const reader = new FileReader();
-        
-        return new Promise((resolve, reject) => {
-            reader.onload = async (e) => {
-                try {
-                    const base64 = e.target.result.split(',')[1];
-                    
-                    const response = await fetch(`${SERVIDOR_URL}/api/uploadGoogleDrive`, {
-                        method: 'POST',
-                        headers: {
-                            'Content-Type': 'application/json',
-                            'Accept': 'application/json'
-                        },
-                        body: JSON.stringify({
-                            acao: 'upload-foto',
-                            nomeArquivo: nomeArquivo,
-                            conteudoBase64: base64,
-                            pastaId: pastasMunicipio[municipioAtual]
-                        }),
-                        mode: 'cors'
-                    });
-
-                    const dados = await response.json();
-                    
-                    if (dados.sucesso) {
-                        showMsg(`✅ Foto enviada: ${nomeArquivo}`);
-                        resolve(dados.link);
-                    } else {
-                        showMsg('❌ Erro ao enviar foto: ' + dados.erro);
-                        reject(dados.erro);
-                    }
-                } catch (erro) {
-                    console.error('❌ Erro:', erro);
-                    showMsg('❌ Erro ao processar foto');
-                    reject(erro);
-                }
-            };
-            
-            reader.readAsDataURL(arquivo);
-        });
-    } catch (erro) {
-        console.error('❌ Erro na função de upload:', erro);
-        showMsg('❌ Erro ao fazer upload');
-        return null;
-    }
-}
-
 // ============================================================
 // FUNÇÕES V3.0 - SUBPASTAS, MÚLTIPLAS FOTOS/DOCS
 // ============================================================
@@ -4095,6 +4171,12 @@ async function uploadFotoParaGoogleDrive(arquivo, nomeArquivo, tipoEquipamento) 
 let fotosTemporarias = {};
 let documentosTemporarios = {};
 let subpastasEquipamentos = {};
+
+// Extensao do arquivo original, com um padrao de reserva
+function extensaoDe(nomeArquivo, padrao) {
+    const m = /\.([A-Za-z0-9]{1,8})$/.exec(nomeArquivo || '');
+    return m ? '.' + m[1].toLowerCase() : padrao;
+}
 
 // Adicionar Foto
 function adicionarFoto(tipo) {
@@ -4107,27 +4189,32 @@ function adicionarFoto(tipo) {
     }
     
     if (!fileInput || !fileInput.files.length) {
-        showMsg('⚠️ Selecione uma foto');
+        showMsg('⚠️ Selecione ao menos uma foto');
         return;
     }
     
-    const file = fileInput.files[0];
-    const reader = new FileReader();
-    
-    reader.onload = (e) => {
-        if (!fotosTemporarias[tipo]) fotosTemporarias[tipo] = [];
-        fotosTemporarias[tipo].push({
-            descricao: descricao,
-            base64: e.target.result.split(',')[1],
-            nome: file.name
-        });
-        
-        fileInput.value = '';
-        document.getElementById(tipo + '-foto-desc').value = '';
-        atualizarListaFotos(tipo);
-        showMsg('✅ Foto adicionada');
-    };
-    reader.readAsDataURL(file);
+    const arquivos = Array.from(fileInput.files);
+    let pendentes = arquivos.length;
+
+    arquivos.forEach((file, i) => {
+        const reader = new FileReader();
+        reader.onload = (e) => {
+            if (!fotosTemporarias[tipo]) fotosTemporarias[tipo] = [];
+            fotosTemporarias[tipo].push({
+                descricao: arquivos.length > 1 ? `${descricao} ${i + 1}` : descricao,
+                base64: e.target.result.split(',')[1],
+                nome: file.name
+            });
+            if (--pendentes === 0) {
+                fileInput.value = '';
+                const campo = document.getElementById(tipo + '-foto-desc');
+                if (campo) campo.value = '';
+                atualizarListaFotos(tipo);
+                showMsg(arquivos.length > 1 ? `✅ ${arquivos.length} fotos adicionadas` : '✅ Foto adicionada');
+            }
+        };
+        reader.readAsDataURL(file);
+    });
 }
 
 // Adicionar Documento
@@ -4141,27 +4228,33 @@ function adicionarDocumento(tipo) {
     }
     
     if (!fileInput || !fileInput.files.length) {
-        showMsg('⚠️ Selecione um PDF');
+        showMsg('⚠️ Selecione ao menos um arquivo');
         return;
     }
     
-    const file = fileInput.files[0];
-    const reader = new FileReader();
-    
-    reader.onload = (e) => {
-        if (!documentosTemporarios[tipo]) documentosTemporarios[tipo] = [];
-        documentosTemporarios[tipo].push({
-            descricao: descricao,
-            base64: e.target.result.split(',')[1],
-            nome: file.name
-        });
-        
-        fileInput.value = '';
-        document.getElementById(tipo + '-doc-desc').value = '';
-        atualizarListaDocumentos(tipo);
-        showMsg('✅ Documento adicionado');
-    };
-    reader.readAsDataURL(file);
+    const arquivos = Array.from(fileInput.files);
+    let pendentes = arquivos.length;
+
+    arquivos.forEach((file, i) => {
+        const reader = new FileReader();
+        reader.onload = (e) => {
+            if (!documentosTemporarios[tipo]) documentosTemporarios[tipo] = [];
+            documentosTemporarios[tipo].push({
+                descricao: arquivos.length > 1 ? `${descricao} ${i + 1}` : descricao,
+                base64: e.target.result.split(',')[1],
+                nome: file.name,
+                arquivoNome: file.name
+            });
+            if (--pendentes === 0) {
+                fileInput.value = '';
+                const campo = document.getElementById(tipo + '-doc-desc');
+                if (campo) campo.value = '';
+                atualizarListaDocumentos(tipo);
+                showMsg(arquivos.length > 1 ? `✅ ${arquivos.length} documentos adicionados` : '✅ Documento adicionado');
+            }
+        };
+        reader.readAsDataURL(file);
+    });
 }
 
 // Atualizar Lista de Fotos
@@ -4179,7 +4272,7 @@ function atualizarListaFotos(tipo) {
                     <strong>📷 ${foto.descricao}</strong>
                     <small style="display: block; color: #666;">${foto.nome}</small>
                 </div>
-                <button type="button" onclick="removerFoto('${tipo}', ${index})" style="padding: 5px 10px; background: #ff6b6b; color: white; border: none; border-radius: 3px; cursor: pointer; font-size: 12px;">Remover</button>
+                <button type="button" data-onclick="removerFoto('${tipo}', ${index})" style="padding: 5px 10px; background: #ff6b6b; color: white; border: none; border-radius: 3px; cursor: pointer; font-size: 12px;">Remover</button>
             </div>
         `;
     });
@@ -4200,7 +4293,7 @@ function atualizarListaDocumentos(tipo) {
                     <strong>📄 ${doc.descricao}</strong>
                     <small style="display: block; color: #666;">${doc.nome}</small>
                 </div>
-                <button type="button" onclick="removerDocumento('${tipo}', ${index})" style="padding: 5px 10px; background: #ff6b6b; color: white; border: none; border-radius: 3px; cursor: pointer; font-size: 12px;">Remover</button>
+                <button type="button" data-onclick="removerDocumento('${tipo}', ${index})" style="padding: 5px 10px; background: #ff6b6b; color: white; border: none; border-radius: 3px; cursor: pointer; font-size: 12px;">Remover</button>
             </div>
         `;
     });
@@ -4317,7 +4410,7 @@ async function salvarEquipamentoV3(tipo, obj) {
             // Upload de fotos
             if (fotosTemporarias[tipo] && fotosTemporarias[tipo].length > 0) {
                 for (const foto of fotosTemporarias[tipo]) {
-                    await uploadFoto(`${foto.descricao.replace(/\s+/g, '_')}_${Date.now()}.jpg`, foto.base64, subpastaId);
+                    await uploadFoto(`${foto.descricao.replace(/\s+/g, '_')}_${Date.now()}${extensaoDe(foto.nome, '.jpg')}`, foto.base64, subpastaId);
                 }
                 fotosTemporarias[tipo] = [];
             }
@@ -4325,7 +4418,7 @@ async function salvarEquipamentoV3(tipo, obj) {
             // Upload de documentos
             if (documentosTemporarios[tipo] && documentosTemporarios[tipo].length > 0) {
                 for (const doc of documentosTemporarios[tipo]) {
-                    await uploadDocumento(`${doc.descricao.replace(/\s+/g, '_')}_${Date.now()}.pdf`, doc.base64, subpastaId);
+                    await uploadDocumento(`${doc.descricao.replace(/\s+/g, '_')}_${Date.now()}${extensaoDe(doc.nome, '.pdf')}`, doc.base64, subpastaId);
                 }
                 documentosTemporarios[tipo] = [];
             }
@@ -4665,29 +4758,8 @@ function saveFormTeatro() {
         obj.links = links.split('\n').filter(l => l.trim());
     }
     
-    // Fazer upload de foto se selecionada
-    const fotoInput = document.getElementById('teatro-foto-principal');
-    if (fotoInput && fotoInput.files.length > 0) {
-        const arquivo = fotoInput.files[0];
-        const nomeArquivo = `${municipios[municipioAtual].nome}_Teatro_${n}_${Date.now()}.jpg`;
-        
-        showMsg('⏳ Enviando foto...');
-        
-        uploadFotoParaGoogleDrive(arquivo, nomeArquivo, 'teatro')
-            .then(link => {
-                if (link) {
-                    obj.foto = link;
-                    showMsg('✅ Foto enviada com sucesso!');
-                }
-                salvarTeatro(obj);
-            })
-            .catch(erro => {
-                showMsg('⚠️ Foto não foi enviada, mas equipamento foi salvo');
-                salvarTeatro(obj);
-            });
-    } else {
-        salvarTeatro(obj);
-    }
+    // As fotos e documentos sobem em salvarEquipamentoV3, pela subpasta do equipamento
+    salvarTeatro(obj);
 }
 
 function salvarTeatro(obj) {
@@ -4957,34 +5029,6 @@ function editarEspaco(tipo, id) {
     showMsg('✓ Equipamento carregado para edição');
 }
 
-function deleteEspaco(t, id) {
-    // Deletar APENAS do municipioAtual
-    if (!municipioAtual || !municipios[municipioAtual]) {
-        showMsg('⚠️ Erro: município não selecionado');
-        return;
-    }
-    
-    if (!municipios[municipioAtual].equipamentos[t]) {
-        showMsg('⚠️ Erro: tipo de equipamento não encontrado');
-        return;
-    }
-    
-    // Verificar se o equipamento existe
-    const existente = municipios[municipioAtual].equipamentos[t].some(e => e.id === id);
-    if (!existente) {
-        showMsg('⚠️ Erro: equipamento não encontrado');
-        return;
-    }
-    
-    if (confirm('Deletar este equipamento? Esta ação não pode ser desfeita.')) {
-        municipios[municipioAtual].equipamentos[t] = municipios[municipioAtual].equipamentos[t].filter(e => e.id !== id);
-        dados = municipios[municipioAtual].equipamentos;
-        saveData();
-        updateLists();
-        showMsg('✓ Equipamento deletado!');
-    }
-}
-
 function showMsg(t) {
     document.getElementById('msg').innerHTML = '<div class="msg">' + t + '</div>';
     setTimeout(() => { document.getElementById('msg').innerHTML = ''; }, 2500);
@@ -5022,12 +5066,6 @@ function deletarMunicipio() {
     console.log('Deletando município:', chave, nome);
     // Passar chave como param1 e nome como param3 para exibição
     abrirModalConfirmar('municipio', chave, null, nome);
-}
-
-function cancelarEdicao() {
-    equipamentoEmEdicao = { tipo: null, id: null };
-    showMsg('⚠️ Edição cancelada');
-    showTab('menu');
 }
 
 function limparFormularioMunicipio() {
