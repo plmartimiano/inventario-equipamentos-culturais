@@ -4108,7 +4108,12 @@ const GOOGLE_DRIVE_CONFIG = {
 };
 
 // ===== CONFIGURAÇÃO DO SERVIDOR VERCEL =====
-const SERVIDOR_URL = ''; // relativo: funciona em qualquer dominio
+// No site, caminho relativo — funciona em qualquer domínio.
+// Aberto como arquivo (file:// ou blob:), não há API na origem: usa a da Vercel.
+const SERVIDOR_URL = (location.protocol === 'http:' || location.protocol === 'https:')
+    ? ''
+    : 'https://inventario-equipamentos-paulo.vercel.app';
+const URL_API = `${SERVIDOR_URL}/api/uploadGoogleDrive`;
 
 let pastasMunicipio = {}; // { 'rio-claro': 'ID_DA_PASTA', ... }
 
@@ -4118,9 +4123,9 @@ let pastasMunicipio = {}; // { 'rio-claro': 'ID_DA_PASTA', ... }
 async function criarPastaMunicipio(nomeMunicipio) {
     try {
         console.log('📍 Iniciando criação de pasta:', nomeMunicipio);
-        console.log('🔗 URL:', `${SERVIDOR_URL}/api/uploadGoogleDrive`);
+        console.log('🔗 URL:', URL_API);
         
-        const response = await fetch(`${SERVIDOR_URL}/api/uploadGoogleDrive`, {
+        const response = await fetch(URL_API, {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
@@ -4169,6 +4174,7 @@ async function criarPastaMunicipio(nomeMunicipio) {
 // ============================================================
 
 let fotosTemporarias = {};
+let enviosEmAndamento = 0;
 let documentosTemporarios = {};
 let subpastasEquipamentos = {};
 
@@ -4318,7 +4324,7 @@ function removerDocumento(tipo, index) {
 // Criar Subpasta
 async function criarSubpastaEquipamento(nomeEquipamento, pastaParentId) {
     try {
-        const response = await fetch(`${SERVIDOR_URL}/api/uploadGoogleDrive`, {
+        const response = await fetch(URL_API, {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
@@ -4343,7 +4349,7 @@ async function criarSubpastaEquipamento(nomeEquipamento, pastaParentId) {
 // Upload de Foto
 async function uploadFoto(nomeArquivo, conteudoBase64, subpastaId) {
     try {
-        const response = await fetch(`${SERVIDOR_URL}/api/uploadGoogleDrive`, {
+        const response = await fetch(URL_API, {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
@@ -4367,7 +4373,7 @@ async function uploadFoto(nomeArquivo, conteudoBase64, subpastaId) {
 // Upload de Documento
 async function uploadDocumento(nomeArquivo, conteudoBase64, subpastaId) {
     try {
-        const response = await fetch(`${SERVIDOR_URL}/api/uploadGoogleDrive`, {
+        const response = await fetch(URL_API, {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
@@ -4407,21 +4413,49 @@ async function salvarEquipamentoV3(tipo, obj) {
         }
         
         if (subpastaId) {
-            // Upload de fotos
-            if (fotosTemporarias[tipo] && fotosTemporarias[tipo].length > 0) {
-                for (const foto of fotosTemporarias[tipo]) {
-                    await uploadFoto(`${foto.descricao.replace(/\s+/g, '_')}_${Date.now()}${extensaoDe(foto.nome, '.jpg')}`, foto.base64, subpastaId);
+            const fotos = fotosTemporarias[tipo] || [];
+            const docs  = documentosTemporarios[tipo] || [];
+            const total = fotos.length + docs.length;
+            let enviados = 0;
+            const falhas = [];
+
+            if (total > 0) enviosEmAndamento++;
+
+            // Tenta uma vez; se falhar, tenta de novo antes de desistir
+            const enviar = async (fn, nome, base64) => {
+                for (let tentativa = 1; tentativa <= 2; tentativa++) {
+                    const r = await fn(nome, base64, subpastaId);
+                    if (r && r.sucesso) return true;
+                    if (tentativa === 1) await new Promise(ok => setTimeout(ok, 800));
                 }
+                return false;
+            };
+
+            for (const foto of fotos) {
+                const nome = `${foto.descricao.replace(/\s+/g, '_')}_${Date.now()}${extensaoDe(foto.nome, '.jpg')}`;
+                showMsg(`⏳ Enviando ${enviados + 1} de ${total}…`);
+                if (await enviar(uploadFoto, nome, foto.base64)) enviados++;
+                else falhas.push(foto.descricao || foto.nome);
+            }
+            for (const doc of docs) {
+                const nome = `${doc.descricao.replace(/\s+/g, '_')}_${Date.now()}${extensaoDe(doc.nome, '.pdf')}`;
+                showMsg(`⏳ Enviando ${enviados + 1} de ${total}…`);
+                if (await enviar(uploadDocumento, nome, doc.base64)) enviados++;
+                else falhas.push(doc.descricao || doc.nome);
+            }
+
+            // Só limpa da memória o que subiu; o que falhou continua para nova tentativa
+            if (falhas.length === 0) {
                 fotosTemporarias[tipo] = [];
-            }
-            
-            // Upload de documentos
-            if (documentosTemporarios[tipo] && documentosTemporarios[tipo].length > 0) {
-                for (const doc of documentosTemporarios[tipo]) {
-                    await uploadDocumento(`${doc.descricao.replace(/\s+/g, '_')}_${Date.now()}${extensaoDe(doc.nome, '.pdf')}`, doc.base64, subpastaId);
-                }
                 documentosTemporarios[tipo] = [];
+                if (total > 0) showMsg(`✅ ${total} ${total > 1 ? 'arquivos enviados' : 'arquivo enviado'} ao Drive`);
+            } else {
+                fotosTemporarias[tipo] = fotos.filter(f => falhas.includes(f.descricao || f.nome));
+                documentosTemporarios[tipo] = docs.filter(d => falhas.includes(d.descricao || d.nome));
+                showMsg(`⚠️ ${enviados} de ${total} enviados. Não subiram: ${falhas.join(', ')}. Abra o equipamento e salve de novo.`);
             }
+
+            if (total > 0) enviosEmAndamento--;
         }
     } catch (erro) {
         console.error('Erro em salvarEquipamentoV3:', erro);
@@ -4788,8 +4822,7 @@ function salvarTeatro(obj) {
         d.querySelectorAll('input, select').forEach(e => e.disabled = true);
     });
     // V3.0: Salvar com subpasta + fotos + documentos
-    salvarEquipamentoV3('teatro', obj);
-    showTab('menu');
+    salvarEquipamentoV3('teatro', obj).then(() => showTab('menu'));
 }
 
 function saveFormAuditorio() {
@@ -4828,8 +4861,7 @@ function saveFormAuditorio() {
         d.querySelectorAll('input, select').forEach(e => e.disabled = true);
     });
     // V3.0: Salvar com subpasta + fotos + documentos
-    salvarEquipamentoV3('auditorio', obj);
-    showTab('menu');
+    salvarEquipamentoV3('auditorio', obj).then(() => showTab('menu'));
 }
 
 function saveFormCasaCultura() {
@@ -4853,8 +4885,7 @@ function saveFormCasaCultura() {
         d.querySelectorAll('input, select').forEach(e => e.disabled = true);
     });
     // V3.0: Salvar com subpasta + fotos + documentos
-    salvarEquipamentoV3('casacultura', obj);
-    showTab('menu');
+    salvarEquipamentoV3('casacultura', obj).then(() => showTab('menu'));
 }
 
 function saveForm(tipo) {
@@ -4888,8 +4919,7 @@ function saveForm(tipo) {
     updateLists();
     document.querySelectorAll('#' + tipo + ' input, #' + tipo + ' textarea').forEach(el => el.value = '');
     // V3.0: Salvar com subpasta + fotos + documentos
-    salvarEquipamentoV3(tipo, obj);
-    showTab('menu');
+    salvarEquipamentoV3(tipo, obj).then(() => showTab('menu'));
 }
 
 function saveFormGenerico() {
@@ -4929,8 +4959,7 @@ function saveFormGenerico() {
         d.querySelectorAll('input, select').forEach(e => e.disabled = true);
     });
     // V3.0: Salvar com subpasta + fotos + documentos
-    salvarEquipamentoV3('generico', obj);
-    showTab('menu');
+    salvarEquipamentoV3('generico', obj).then(() => showTab('menu'));
 }
 
 function updateLists() {
@@ -5261,6 +5290,11 @@ function __dispatch(call, el) {
     }
     fn.apply(el, args);
 }
+
+// Avisa se alguem tentar sair com arquivo ainda subindo
+window.addEventListener('beforeunload', function(e) {
+    if (enviosEmAndamento > 0) { e.preventDefault(); e.returnValue = ''; }
+});
 
 document.addEventListener('click', function(e) {
     var el = e.target.closest('[data-onclick]');
